@@ -28,6 +28,12 @@ public final class Css {
         output.append("@keyframes ").append(name).append(" {\n").append(nested.render()).append("}\n");
         return this;
     }
+    /** Local font resource, serialized by the stylesheet target. */
+    public Css fontFace(String family,String path,int weight,boolean italic) {
+        if(!family.matches("[A-Za-z0-9 -]+")||!path.matches("[A-Za-z0-9_/-]+\\.(?:ttf|woff2)")||path.contains("..")||weight<100||weight>900)
+            throw new IllegalArgumentException("Invalid font resource");
+        return rule("@font-face","font-family","\""+family+"\"","src","url(\""+path+"\")","font-weight",Integer.toString(weight),"font-style",italic?"italic":"normal","font-display","swap");
+    }
     public Css pageTransitions() {output.append("@view-transition {\n  navigation: auto;\n}\n"); return this;}
     public String render() { return output.toString(); }
 }

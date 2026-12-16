@@ -22,6 +22,7 @@ public final class ClientCompiler {
     private boolean themeRuntime;
     private boolean preferenceRuntime;
     private boolean mailRuntime;
+    private boolean navigationRuntime;
     private Trees trees;
     private CompilationUnitTree unit;
     private ClientCompiler() {}
@@ -105,9 +106,39 @@ public final class ClientCompiler {
                 if(!form.reportValidity()) return;
                 const subject=form.elements.namedItem('subject').value.trim();
                 const body=form.elements.namedItem('message').value.trim();
+                const product=form.elements.namedItem('product')?.value || '';
+                const kind=form.elements.namedItem('kind')?.value || '';
                 if(!subject || !body) return;
-                location.href='mailto:'+recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+                location.href='mailto:'+recipient+'?subject='+encodeURIComponent([product,kind,subject].filter(Boolean).join(' / '))+'&body='+encodeURIComponent(body);
               });
+            }
+            """);
+        if(navigationRuntime) out.append("""
+            function enablePageMotion(selector,attribute) {
+              function rank(url) {
+                if(!url) return -1;
+                const target=new URL(url,location.href);
+                const norm=u=>u.pathname.replace(/index[.]html$/,'').replace(/[/]$/,'');
+                for(const a of document.querySelectorAll(selector)) {
+                  const link=new URL(a.href,location.href);
+                  if(link.origin===target.origin && norm(link)===norm(target)) return Number(a.getAttribute(attribute));
+                }
+                return -1;
+              }
+              function direction(activation,transition) {
+                if(!transition) return;
+                let motion='on';
+                try {motion=localStorage.getItem('linotype-pref-motion')||'on';} catch {}
+                if(motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches) {transition.skipTransition();return;}
+                const from=rank(activation?.from?.url),to=rank(activation?.entry?.url);
+                if(from>=0&&to>=0&&from>to) transition.types?.add('backwards');
+              }
+              addEventListener('pageswap',e=>direction(e.activation,e.viewTransition));
+              addEventListener('pagereveal',e=>direction(window.navigation?.activation,e.viewTransition));
+              try {
+                if(sessionStorage.getItem('linotype-drawing-seen')) document.documentElement.dataset.seen='yes';
+                else if(document.querySelector('.intro figure')) sessionStorage.setItem('linotype-drawing-seen','yes');
+              } catch {}
             }
             """);
         out.append("const init = document.documentElement && document.documentElement.dataset && document.documentElement.dataset.linotypeInit;\nif (init && handlers.has(init)) handlers.get(init)();\n})();\n");
@@ -132,6 +163,7 @@ public final class ClientCompiler {
                         case "setPreference" -> { preferenceRuntime=true; out.append("preference(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(",true);\n"); }
                         case "restorePreference" -> { preferenceRuntime=true; out.append("restorePreference(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
                         case "enableMailForm" -> { mailRuntime=true; out.append("enableMailForm(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
+                        case "enablePageMotion" -> { navigationRuntime=true; out.append("enablePageMotion(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
                         default -> throw error("Unsupported Browser API: "+element.getSimpleName());
                     }
                 } else throw error("Unsupported statement: "+x.getKind());

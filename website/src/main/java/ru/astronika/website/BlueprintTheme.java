@@ -6,6 +6,10 @@ import ru.astronika.linotype.web.Css;
 final class BlueprintTheme {
     static Css stylesheet() {
         var css = new Css();
+        css.fontFace("PT Sans","fonts/PTSans-Regular.ttf",400,false)
+            .fontFace("PT Sans","fonts/PTSans-Bold.ttf",700,false)
+            .fontFace("PT Sans","fonts/PTSans-Italic.ttf",400,true)
+            .fontFace("PT Sans","fonts/PTSans-BoldItalic.ttf",700,true);
         css.rule(":root",
             "--bg", "#E7E4D9",
             "--ink", "#303D3F",
@@ -370,6 +374,13 @@ final class BlueprintTheme {
         css.keyframes("sheet-in",f->f.rule("from","transform","translateX(104%)","opacity","0"));
         css.keyframes("diagram-appear",f->f.rule("from","opacity","0").rule("to","opacity","1"));
         css.rule(".intro figure","animation","diagram-appear 700ms ease both");
+        css.keyframes("sheet-away-back",f->f.rule("to","transform","translateX(104%)","opacity","0"));
+        css.keyframes("sheet-in-back",f->f.rule("from","transform","translateX(-104%)","opacity","0"));
+        css.rule(":root:active-view-transition-type(backwards)::view-transition-old(drawing-sheet)","animation","sheet-away-back 300ms ease both");
+        css.rule(":root:active-view-transition-type(backwards)::view-transition-new(drawing-sheet)","animation","sheet-in-back 300ms ease both");
+        css.rule(":root[data-seen=yes] .intro figure","animation","none");
+        css.rule(":root[data-scale=small] .sheet h1","font-size","clamp(28px,5vw,56px)");
+        css.rule(":root[data-scale=large] .sheet h1","font-size","clamp(38px,7vw,72px)");
         css.pageTransitions();
         css.rule(":root[data-grid=off]","--grid","transparent");
         css.rule(":root[data-grid=strong]","--grid","rgba(120,145,145,.13)");
@@ -383,7 +394,7 @@ final class BlueprintTheme {
         });
         css.rule(".action","display","inline-block","padding","10px 18px","background","var(--ink)","color","var(--bg)","border","1px solid var(--ink)","text-decoration","none");
         css.rule(".form-field","display","grid","gap","6px","margin","16px 0");
-        css.rule(".form-field input,.form-field textarea","font","inherit","color","var(--ink)","background","var(--panel)","border","1px solid var(--line)","padding","10px","width","100%");
+        css.rule(".form-field input,.form-field textarea,.form-field select","font","inherit","color","var(--ink)","background","var(--panel)","border","1px solid var(--line)","padding","10px","width","100%");
         css.rule(".choices","display","flex","flex-wrap","wrap","gap","12px","margin","12px 0");
         css.rule(".choices button","background","transparent","border","1px solid var(--line)","padding","8px 12px");
         css.rule(".choices button[aria-pressed=true]","border-color","var(--accent)","color","var(--accent)");

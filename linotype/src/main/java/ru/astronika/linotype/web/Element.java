@@ -6,7 +6,7 @@ import java.util.*;
 public record Element(Tag tag, String id, String text, Map<String,String> style,
                       List<Element> children, String clickHandler, Map<String,String> attributes) {
     public enum Tag { MAIN, SECTION, DIV, H1, H2, H3, P, SPAN, BUTTON, HEADER, NAV, FOOTER,
-        ARTICLE, A, IMG, FIGURE, FIGCAPTION, SMALL, STRONG, DL, DT, DD, BR, UL, LI, CODE, PRE, FORM, LABEL, INPUT, TEXTAREA }
+        ARTICLE, A, IMG, FIGURE, FIGCAPTION, SMALL, STRONG, DL, DT, DD, BR, UL, LI, CODE, PRE, FORM, LABEL, INPUT, TEXTAREA, SELECT, OPTION }
     public Element(Tag tag,String id,String text,Map<String,String> style,List<Element> children,String clickHandler) {
         this(tag,id,text,style,children,clickHandler,Map.of());
     }
@@ -21,9 +21,9 @@ public record Element(Tag tag, String id, String text, Map<String,String> style,
     }
     private static void validateAttribute(String key,String value) {
         Objects.requireNonNull(value);
-        if (!key.matches("class|href|src|alt|title|width|height|loading|role|tabindex|for|name|type|maxlength|required|rows|aria-[a-z-]+|data-[a-z0-9-]+") || key.equals("data-linotype-click")) throw new IllegalArgumentException("Unsupported attribute: "+key);
-        if (key.equals("href") || key.equals("src")) {
-            if (value.isBlank() || value.chars().anyMatch(c->c<=32 || c==127) || value.contains("\\") || value.startsWith("//") || (value.contains(":") && !value.startsWith("https://") && !(key.equals("href") && value.matches("mailto:[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+")))) throw new IllegalArgumentException("Unsafe URL: "+value);
+        if (!key.matches("class|href|src|alt|title|width|height|loading|role|tabindex|for|name|type|maxlength|required|rows|action|method|enctype|value|aria-[a-z-]+|data-[a-z0-9-]+") || key.equals("data-linotype-click")) throw new IllegalArgumentException("Unsupported attribute: "+key);
+        if (key.equals("href") || key.equals("src") || key.equals("action")) {
+            if (value.isBlank() || value.chars().anyMatch(c->c<=32 || c==127) || value.contains("\\") || value.startsWith("//") || (value.contains(":") && !value.startsWith("https://") && !((key.equals("href") || key.equals("action")) && value.matches("mailto:[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+")))) throw new IllegalArgumentException("Unsafe URL: "+value);
         }
     }
     public static Element node(Tag tag,Element... children) { return new Element(tag,null,"",Map.of(),List.of(children),null); }
@@ -42,11 +42,14 @@ public record Element(Tag tag, String id, String text, Map<String,String> style,
     public static Element mailLink(String label,String address) { return link(label,"mailto:"+address); }
     public static Element mailForm(String id,String recipient,Element... items) {
         if(!recipient.matches("[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+")) throw new IllegalArgumentException("Invalid email");
-        return node(Tag.FORM,items).id(id).attr("data-mail-recipient",recipient);
+        return node(Tag.FORM,items).id(id).attr("data-mail-recipient",recipient).attr("action","mailto:"+recipient).attr("method","post").attr("enctype","text/plain");
     }
     public static Element label(String text,String field) {return text(Tag.LABEL,text).attr("for",field);}
     public static Element textInput(String name,int max) {return node(Tag.INPUT).id(name).attr("name",name).attr("type","text").attr("maxlength",Integer.toString(max)).attr("required","required");}
     public static Element textArea(String name,int max) {return node(Tag.TEXTAREA).id(name).attr("name",name).attr("rows","6").attr("maxlength",Integer.toString(max)).attr("required","required");}
+    public static Element selectField(String name,String... options) {
+        return node(Tag.SELECT,Arrays.stream(options).map(v->text(Tag.OPTION,v).attr("value",v)).toArray(Element[]::new)).id(name).attr("name",name);
+    }
     public static Element submitButton(String title) {return button(title).attr("type","submit");}
     public static Element banner(Element... items) { return node(Tag.HEADER, items); }
     public static Element navigation(Element... items) { return node(Tag.NAV, items); }

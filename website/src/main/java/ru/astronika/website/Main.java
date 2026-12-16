@@ -35,7 +35,10 @@ public final class Main {
     private static Element nav(String active,String base) {
         String[][] links={{"home","","Главная"},{"products","products","Продукты"},{"docs","docs","Документация"},{"about","about","Об Астронике"},{"creator","creator","О создателе"}};
         var children=new ArrayList<Element>();
-        for(var l:links) {var a=link(l[2],pageUrl(base+l[1]));children.add(l[0].equals(active)?linkGroup(pageUrl(base+l[1]),span(l[2]),span("").cssClass("nav-indicator").attr("aria-hidden","true")).attr("aria-current","page"):a);}
+        for(int i=0;i<links.length;i++) {
+            var l=links[i]; var a=link(l[2],pageUrl(base+l[1]));
+            children.add((l[0].equals(active)?linkGroup(pageUrl(base+l[1]),span(l[2]),span("").cssClass("nav-indicator").attr("aria-hidden","true")).attr("aria-current","page"):a).attr("data-route-order",Integer.toString(i)));
+        }
         return navigation(children.toArray(Element[]::new)).attr("aria-label","Основная навигация");
     }
     private static Element stamp(String sheet) {
@@ -100,7 +103,7 @@ public final class Main {
         return page("Обратная связь","","ЛИСТ 06","../",small("РАЗДЕЛ 06 / ОБРАЩЕНИЯ"),heading("Обратная связь"),
             paragraph("Сообщите об ошибке, предложите улучшение или напишите создателю Астроники."),
             mailForm("feedback-form","georgekitaev.studio@gmail.com",
-                field("subject","Тема обращения",false),field("message","Сообщение",true),submitButton("Подготовить письмо").cssClass("action")),
+                group(label("Продукт","product"),selectField("product","Астроника","Орбита","Иркут","Линотип","Атлас","Ракурс","Фотон","Резонанс","Квазар","Транзит","Другое")).cssClass("form-field"),group(label("Тип обращения","kind"),selectField("kind","Предложение","Ошибка","Вопрос","Сотрудничество")).cssClass("form-field"),field("subject","Тема обращения",false),field("message","Сообщение",true),submitButton("Подготовить письмо").cssClass("action")),
             paragraph("Откроется почтовое приложение с заполненным письмом. Отправьте его самостоятельно. Сайт не хранит текст обращения на сервере."),
             textGroup(mailLink("georgekitaev.studio@gmail.com","georgekitaev.studio@gmail.com").cssClass("doc-link")));
     }
@@ -130,7 +133,7 @@ public final class Main {
         site.addPage("feedback",feedback());
         site.addPage("settings",settings());
         for(var p:PRODUCTS)site.addPage("products/"+p.slug,product(p,releases));
-        for(String name:List.of("logo.svg","diagram.svg","diagram-dark.svg","diagram-blue.svg")) {
+        for(String name:List.of("logo.svg","diagram.svg","diagram-dark.svg","diagram-blue.svg","fonts/PTSans-Regular.ttf","fonts/PTSans-Bold.ttf","fonts/PTSans-Italic.ttf","fonts/PTSans-BoldItalic.ttf","fonts/OFL-PTSans.txt")) {
             try(var in=Main.class.getResourceAsStream("/assets/"+name)){if(in==null)throw new IOException("Missing asset: "+name);site.asset(name,in.readAllBytes());}
         }
         site.build(Path.of(args[0]));
