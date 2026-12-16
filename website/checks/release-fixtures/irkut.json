@@ -1,0 +1,4 @@
+[
+ {"tag_name":"TEST-ONLY-1","html_url":"https://github.com/PaCcBeTu3aKaT/Irkut/releases/tag/TEST-ONLY-1","draft":false,"prerelease":true,"published_at":"2026-01-01T10:00:00Z","assets":[{"state":"uploaded","name":"fixture.zip","browser_download_url":"https://github.com/PaCcBeTu3aKaT/Irkut/releases/download/TEST-ONLY-1/fixture.zip"}]},
+ {"tag_name":"DRAFT","html_url":"https://github.com/PaCcBeTu3aKaT/Irkut/releases/tag/DRAFT","draft":true,"prerelease":false,"published_at":"2026-02-01T10:00:00Z","assets":[]}
+]

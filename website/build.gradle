@@ -1,0 +1,81 @@
+import groovy.json.JsonSlurper
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+
+apply plugin: 'application'
+dependencies {
+    implementation project(':linotype')
+    def localJUnit = System.getenv('JUNIT_STANDALONE')
+    if (localJUnit) {
+        testImplementation files(localJUnit)
+        testRuntimeOnly files(localJUnit)
+    } else {
+        testImplementation platform('org.junit:junit-bom:6.1.1')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+}
+application { mainClass = 'ru.astronika.website.Main' }
+
+def releaseSnapshot = layout.buildDirectory.file('release-catalog.properties')
+// Online update is opt-in. The normal build remains fully offline.
+tasks.register('syncReleases') {
+    group = 'build'
+    description = 'Read public GitHub release metadata into a local build-time snapshot.'
+    outputs.file(releaseSnapshot)
+    outputs.upToDateWhen { false }
+    doLast {
+        def data = new Properties()
+        def repos = [orbita:'PaCcBeTu3aKaT/Journal-Workspace', irkut:'PaCcBeTu3aKaT/Irkut']
+        def client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()
+        def fixture = System.getenv('ASTRONIKA_RELEASE_FIXTURES')
+        repos.each { slug, repo ->
+            try {
+                def raw
+                if (fixture) {
+                    raw = new File(fixture, slug + '.json').getText('UTF-8')
+                } else {
+                    def request = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/${repo}/releases?per_page=10"))
+                        .header('Accept', 'application/vnd.github+json').header('X-GitHub-Api-Version', '2022-11-28')
+                        .header('User-Agent', 'Astronika-Linotype-Site').timeout(Duration.ofSeconds(15)).build()
+                    def response = client.send(request, HttpResponse.BodyHandlers.ofString())
+                    if(response.statusCode()!=200) throw new IOException("HTTP ${response.statusCode()}")
+                    raw = response.body()
+                }
+                def list = new JsonSlurper().parseText(raw)
+                if(!(list instanceof List)) throw new IOException('Expected release array')
+                def release = list.findAll { !it.draft && it.published_at }.max { it.published_at }
+                if(release == null) { data.setProperty("${slug}.state", 'empty'); return }
+                data.setProperty("${slug}.state", 'published')
+                data.setProperty("${slug}.version", release.tag_name.toString())
+                data.setProperty("${slug}.url", release.html_url.toString())
+                data.setProperty("${slug}.prerelease", release.prerelease.toString())
+                def assets=(release.assets ?: []).findAll { it.state == 'uploaded' }.take(100)
+                data.setProperty("${slug}.assets", assets.size().toString())
+                assets.eachWithIndex { asset, i ->
+                    data.setProperty("${slug}.asset.${i}.name", asset.name.toString())
+                    data.setProperty("${slug}.asset.${i}.url", asset.browser_download_url.toString())
+                }
+                logger.lifecycle("Release catalog: ${slug} ${release.tag_name}")
+            } catch (Exception ex) {
+                data.setProperty("${slug}.state", 'unavailable')
+                logger.warn("Release catalog unavailable for ${slug}: ${ex.class.simpleName}: ${ex.message ?: "no details"}")
+            }
+        }
+        def out=releaseSnapshot.get().asFile; out.parentFile.mkdirs()
+        out.withWriter('UTF-8') { data.store(it, 'Generated public release metadata') }
+    }
+}
+tasks.register('generateSite', JavaExec) {
+    group = 'build'
+    description = 'Generate the static Astronika website.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = application.mainClass
+    args layout.buildDirectory.dir('site').get().asFile.absolutePath, file('src/main/java/ru/astronika/website/ThemeClient.java').absolutePath
+    if (providers.gradleProperty('syncReleases').orNull == 'true') {
+        dependsOn tasks.named('syncReleases')
+        args releaseSnapshot.get().asFile.absolutePath
+    }
+}

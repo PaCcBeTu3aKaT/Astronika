@@ -1,0 +1,3 @@
+rootProject.name = 'astronika-starter'
+include 'linotype', 'website'
+include 'example'
