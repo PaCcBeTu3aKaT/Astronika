@@ -41,11 +41,15 @@ public final class Main {
         }
         return navigation(children.toArray(Element[]::new)).attr("aria-label","Основная навигация");
     }
-    private static Element stamp(String sheet) {
-        return group(group(small("РАЗРАБОТЧИК"),emphasis("АСТРОНИКА"),span("2026")),group(small("АСТ. WEB. 001"),span("Каталог программных продуктов"),small(sheet+" / РЕД. 0.4.0"))).cssClass("stamp");
+    private static Element stamp(String sheet,String title,String base) {
+        int number=sheet.startsWith("ИЗДЕЛИЕ ")?8+Integer.parseInt(sheet.substring(8)):sheet.equals("ЛИСТ 03.09")?8:Integer.parseInt(sheet.substring(5));
+        String count=String.format(Locale.ROOT,"ЛИСТ %02d / %02d",number,8+PRODUCTS.size());
+        return group(group(small("РАЗРАБОТЧИК"),emphasis("АСТРОНИКА"),span("2026")),
+            group(small("АСТ. WEB. 001"),emphasis(title),small(count+" / РЕД. 0.4.0"),
+                link("Сформировано Линотипом",pageUrl(base+"products/linotype/")).cssClass("stamp-engine"))).cssClass("stamp");
     }
     private static Page page(String title,String active,String sheet,String base,Element... body) {
-        var content=new ArrayList<>(Arrays.asList(body));content.add(stamp(sheet));
+        var content=new ArrayList<>(Arrays.asList(body));content.add(stamp(sheet,title,base));
         return new Page(title+" — Астроника","ru",group(link("К содержанию","#main").cssClass("skip"),header(base),nav(active,base),Element.main(content.toArray(Element[]::new)).id("main").cssClass("sheet"),pageFooter(small("ASTRONIKA / 2026"),group(link("Настройки",pageUrl(base+"settings/")),link("Обратная связь",pageUrl(base+"feedback/")),link("GitHub ↗",GH)).cssClass("footer-links"))).cssClass("wrap"));
     }
     private static Element rows(List<Product> products,String base) {
@@ -53,7 +57,7 @@ public final class Main {
     }
     private static Element sectionTitle(String name,String number) {return group(subheading(name),small(number)).cssClass("section-heading");}
     private static Element diagram(String base) {
-        return illustration(image(base+"assets/diagram.svg","Чертёж эмблемы Астроники").cssClass("diagram-paper").attr("width","180").attr("height","180"),image(base+"assets/diagram-dark.svg","Чертёж эмблемы Астроники").cssClass("diagram-dark").attr("width","180").attr("height","180"),image(base+"assets/diagram-blue.svg","Чертёж эмблемы Астроники").cssClass("diagram-blue").attr("width","180").attr("height","180"),illustrationCaption("РИС. 01 — ЭМБЛЕМА"));
+        return illustration(DrawingAssets.emblem(base),illustrationCaption("РИС. 01 — ЭМБЛЕМА"));
     }
     private static Page home() {
         return page("Главная","home","ЛИСТ 01","",section(group(small("ОБЩИЙ КАТАЛОГ / 2026"),titleGroup(span("Программы"),lineBreak(),span("Астроники")),paragraph("Рабочие инструменты, прикладное ПО и собственные технологии разработки."),link("Перейти к каталогу ↘",pageUrl("products/")).cssClass("under")),diagram("")).cssClass("intro"),sectionTitle("Основные проекты","01 / 02 / 09"),rows(ACTIVE,""),sectionTitle("Лаборатория","03 — 08"),paragraph("Проекты на стадии исследования и проектирования."),rows(LAB.subList(0,3),""),textGroup(link("Все проекты →",pageUrl("products/"))));
@@ -64,7 +68,7 @@ public final class Main {
         if(!p.source.isEmpty()) {links.add(link("Исходный код на GitHub ↗",p.source));links.add(link("Релизы на GitHub ↗",p.source+"/releases"));}
         else links.add(paragraph("Публичный репозиторий пока не подключён."));
         if(p.slug.equals("linotype")) links.add(link("Документация Линотипа",pageUrl(base+"docs/linotype/")));
-        return page(p.name,"products","ИЗДЕЛИЕ "+p.number,base,link("← Каталог",pageUrl(base+"products/")),textGroup(small("АСТ."+p.number+".000 / ПАСПОРТ ПРОДУКТА")),heading(p.name),paragraph(p.description),paragraph(p.details).cssClass("product-description"),termList(spec("Технологии / направление",p.technology),spec("Состояние",p.status),spec("Загрузки",p.source.isEmpty()?"Публикация не подключена":"Список версий на GitHub")).cssClass("spec"),group(links.toArray(Element[]::new)).cssClass("body-links"),p.source.isEmpty()?group():releaseSection(p,releases),section(subheading(p.slug.equals("linotype")?"Возможности и планы":"Направления развития"),list(p.directions.stream().map(s->listItem(s)).toArray(Element[]::new))).cssClass("doc-section"));
+        return page(p.name,"products","ИЗДЕЛИЕ "+p.number,base,link("← Каталог",pageUrl(base+"products/")),section(group(textGroup(small("АСТ."+p.number+".000 / ПАСПОРТ ПРОДУКТА")),heading(p.name),paragraph(p.description)),ProductDrawings.figure(p.slug,base)).cssClass("intro product-intro"),paragraph(p.details).cssClass("product-description"),termList(spec("Технологии / направление",p.technology),spec("Состояние",p.status),spec("Загрузки",p.source.isEmpty()?"Публикация не подключена":"Список версий на GitHub")).cssClass("spec"),group(links.toArray(Element[]::new)).cssClass("body-links"),p.source.isEmpty()?group():releaseSection(p,releases),section(subheading(p.slug.equals("linotype")?"Возможности и планы":"Направления развития"),list(p.directions.stream().map(s->listItem(s)).toArray(Element[]::new))).cssClass("doc-section"));
     }
     private static Element releaseSection(Product p,ReleaseCatalog catalog) {
         var entry=catalog.find(p.slug,p.source);var release=entry.release();
@@ -136,6 +140,8 @@ public final class Main {
         for(String name:List.of("logo.svg","diagram.svg","diagram-dark.svg","diagram-blue.svg","fonts/PTSans-Regular.ttf","fonts/PTSans-Bold.ttf","fonts/PTSans-Italic.ttf","fonts/PTSans-BoldItalic.ttf","fonts/OFL-PTSans.txt")) {
             try(var in=Main.class.getResourceAsStream("/assets/"+name)){if(in==null)throw new IOException("Missing asset: "+name);site.asset(name,in.readAllBytes());}
         }
+        DrawingAssets.install(site);
+        ProductDrawings.install(site,PRODUCTS.stream().map(Product::slug).toList());
         site.build(Path.of(args[0]));
     }
 }

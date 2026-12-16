@@ -398,6 +398,18 @@ final class BlueprintTheme {
         css.rule(".choices","display","flex","flex-wrap","wrap","gap","12px","margin","12px 0");
         css.rule(".choices button","background","transparent","border","1px solid var(--line)","padding","8px 12px");
         css.rule(".choices button[aria-pressed=true]","border-color","var(--accent)","color","var(--accent)");
+        css.rule(".drawing-stack","display","grid");
+        css.rule(".drawing-stack img","grid-area","1 / 1","width","100%","height","auto");
+        css.rule(".intro .drawing-layer","animation","diagram-appear 360ms ease both");
+        css.rule(".intro .layer-1","animation-delay","150ms");
+        css.rule(".intro .layer-2","animation-delay","320ms");
+        css.rule(".intro .layer-3","animation-delay","490ms");
+        css.rule(".intro figure:has(.drawing-stack)","animation","none");
+        css.rule(":root[data-seen=yes] .drawing-layer,:root[data-motion=off] .drawing-layer","animation","none");
+        css.media("(prefers-reduced-motion: reduce)",m->m.rule(".drawing-layer","animation","none"));
+        css.rule(".product-intro figure","max-width","205px");
+        css.rule(".product-intro figcaption","letter-spacing",".3px","font-size","9px");
+        css.rule(".stamp-engine","font-size","11px","text-decoration","underline","text-underline-offset","3px");
         TechnologyMap.styles(css);
         return css;
     }
