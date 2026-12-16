@@ -1,7 +1,7 @@
 """Render exported bytes in Chromium without network navigation. Uses a storage double only when origin storage is unavailable."""
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
-import base64, mimetypes, sys
+import base64, mimetypes, sys, os
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
@@ -24,7 +24,7 @@ for path in pages:
         links+=1
 print(f'PASS: {len(pages)} HTML pages, {links} internal links/assets/fragments')
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None), args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1200,'height':1000}, device_scale_factor=1)
     pg.set_default_timeout(4000)
     errors=[]; pg.on('pageerror',lambda e: errors.append(str(e)))

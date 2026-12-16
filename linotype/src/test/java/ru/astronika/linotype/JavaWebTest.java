@@ -61,6 +61,16 @@ class JavaWebTest {
         assertTrue(Files.readString(dst.resolve("style.css")).contains("#123456"));
         assertFalse(Files.readString(dst.resolve("style.css")).contains("#ffffff"));
     }
+    @Test void compilesScopedLocalsAndLoops() throws Exception {
+        var src=client("static int result=0; public static void run(){int total=0; for(int i=0;i<5;i++){if(i==2)continue;total=total+i;} while(total<10){total++;} do {total=total-1;} while(total>9); result=total; Browser.text(\"counter\",\"\"+result);}");
+        var js=ClientCompiler.compile(src).javascript();
+        assertTrue(js.contains("let l_1 = 0"));
+        assertTrue(js.contains("for (;")); assertTrue(js.contains("continue;")); assertTrue(js.contains("while (")); assertTrue(js.contains("do {"));
+    }
+    @Test void rejectsUnsupportedLocalTypes() throws Exception {
+        var src=client("public static void run(){double x=0.5;}");
+        assertThrows(IllegalArgumentException.class,()->ClientCompiler.compile(src));
+    }
     @Test void preservesJavaIntegerAndStringOperators() throws Exception {
         var src=client("static int x=2147483647; public static void run(){x=x+1; Browser.text(\"counter\",\"\"+x);}");
         assertTrue(ClientCompiler.compile(src).javascript().contains("((v_x+1)|0)"));

@@ -34,7 +34,7 @@ public final class ConnectionDiagram {
     }
     public void styles(Css css){
         String root="#"+id;
-        css.rule(root+" .diagram-scroll","overflow-x","auto");
+        css.rule(root+" .diagram-scroll","overflow","auto","max-height","520px");
         css.rule(root+" .diagram-canvas","position","relative","min-width","540px","aspect-ratio",width+" / "+height);
         css.rule(root+" .diagram-node","position","absolute","display","grid","place-items","center","text-align","center","border","1px solid var(--line)","background","var(--bg)","padding","4px","font-size","13px","z-index","1","transition","opacity 180ms ease,border-color 180ms ease");
         css.rule(root+" .connection","position","absolute","height","0","border-top","1px solid var(--muted)","transform-origin","left center","transition","opacity 180ms ease");

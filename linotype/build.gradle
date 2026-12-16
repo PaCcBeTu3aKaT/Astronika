@@ -10,3 +10,11 @@ dependencies {
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }
 }
+
+apply plugin: 'maven-publish'
+java { withSourcesJar() }
+publishing {
+    publications {
+        linotype(MavenPublication) { from components.java; artifactId = 'linotype' }
+    }
+}

@@ -16,6 +16,9 @@ public final class ClientCompiler {
         public Result { handlers=Set.copyOf(handlers); targets=Set.copyOf(targets); }
     }
     private final Map<String,VariableTree> fields=new LinkedHashMap<>();
+    private final Map<javax.lang.model.element.Element,String> locals=new HashMap<>();
+    private int localCounter;
+    private int loopDepth;
     private final Map<String,MethodTree> methods=new LinkedHashMap<>();
     private final Set<String> targets=new LinkedHashSet<>();
     private final StringBuilder out=new StringBuilder();
@@ -62,7 +65,7 @@ public final class ClientCompiler {
             if(!(e.getValue().getInitializer() instanceof LiteralTree)) throw error("Field initializer must be a literal");
             out.append("let v_").append(e.getKey()).append(" = ").append(expr(e.getValue().getInitializer())).append(";\n");
         }
-        for(var e:methods.entrySet()) { out.append("function h_").append(e.getKey()).append("() "); stmt(e.getValue().getBody()); out.append("\n"); }
+        for(var e:methods.entrySet()) { locals.clear(); out.append("function h_").append(e.getKey()).append("() "); stmt(e.getValue().getBody()); out.append("\n"); }
         out.append("const handlers = new Map([");
         for(var key:methods.keySet()) out.append("[").append(quote(key)).append(",h_").append(key).append("],");
         out.append("]);\nfor (const el of document.querySelectorAll('[data-linotype-click]')) {\n  const handler = handlers.get(el.dataset.linotypeClick);\n  if (handler) el.addEventListener('click', handler);\n}\n");
@@ -195,20 +198,20 @@ public final class ClientCompiler {
                   case 'clear':selected.clear();render();break;
                   case 'in':scale(zoom+.25);break;
                   case 'out':scale(zoom-.25);break;
-                  case 'reset':scale(1);scroll.scrollLeft=0;break;
+                  case 'reset':scale(1);scroll.scrollLeft=0;scroll.scrollTop=0;break;
                   case 'multi':multi=!multi;action.setAttribute('aria-pressed',String(multi));break;
                 }
               });
               root.addEventListener('keydown',e=>{if(e.key==='Escape'){selected.clear();render();}});
               scroll.addEventListener('pointerdown',e=>{
                 if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('[data-node]'))return;
-                drag={x:e.clientX,y:e.clientY,left:scroll.scrollLeft,moved:false};
+                drag={x:e.clientX,y:e.clientY,left:scroll.scrollLeft,top:scroll.scrollTop,moved:false};
                 scroll.setPointerCapture(e.pointerId);
               });
               scroll.addEventListener('pointermove',e=>{
                 if(!drag)return;
                 if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;
-                if(drag.moved){scroll.dataset.dragging='true';scroll.scrollLeft=drag.left+drag.x-e.clientX;}
+                if(drag.moved){scroll.dataset.dragging='true';scroll.scrollLeft=drag.left+drag.x-e.clientX;scroll.scrollTop=drag.top+drag.y-e.clientY;}
               });
               scroll.addEventListener('pointerup',()=>{if(drag&&!drag.moved){selected.clear();render();}drag=null;delete scroll.dataset.dragging;});
               scroll.addEventListener('pointercancel',()=>{drag=null;delete scroll.dataset.dragging;});
@@ -223,11 +226,8 @@ public final class ClientCompiler {
             case BlockTree b -> { out.append("{\n"); for(var item:b.getStatements()) stmt(item); out.append("}\n"); }
             case ExpressionStatementTree e -> {
                 var x=e.getExpression();
-                if(x instanceof AssignmentTree a) out.append(field(a.getVariable())).append(" = ").append(expr(a.getExpression())).append(";\n");
-                else if(x instanceof UnaryTree u && Set.of(Tree.Kind.POSTFIX_INCREMENT,Tree.Kind.PREFIX_INCREMENT,Tree.Kind.POSTFIX_DECREMENT,Tree.Kind.PREFIX_DECREMENT).contains(u.getKind())) {
-                    String f=field(u.getExpression()); boolean inc=u.getKind()==Tree.Kind.POSTFIX_INCREMENT || u.getKind()==Tree.Kind.PREFIX_INCREMENT;
-                    out.append(f).append(" = (").append(f).append(inc?" + 1":" - 1").append(") | 0;\n");
-                } else if(x instanceof MethodInvocationTree m) {
+                if(x instanceof AssignmentTree || isUpdate(x)) out.append(updateExpression(x)).append(";\n");
+                else if(x instanceof MethodInvocationTree m) {
                     var element=trees.getElement(TreePath.getPath(unit,m));
                     if(element==null || !element.getEnclosingElement().toString().equals("ru.astronika.linotype.client.Browser") || m.getArguments().size()!=2 || !(m.getArguments().getFirst() instanceof LiteralTree l) || !(l.getValue() instanceof String id)) throw error("Expected supported Browser API call");
                     switch(element.getSimpleName().toString()) {
@@ -243,11 +243,64 @@ public final class ClientCompiler {
                     }
                 } else throw error("Unsupported statement: "+x.getKind());
             }
+            case VariableTree v -> {
+                var symbol=trees.getElement(TreePath.getPath(unit,v));
+                if(symbol==null||v.getInitializer()==null||!Set.of("int","boolean","java.lang.String").contains(symbol.asType().toString())
+                    ||!v.getModifiers().getAnnotations().isEmpty()||!Set.of(javax.lang.model.element.Modifier.FINAL).containsAll(v.getModifiers().getFlags()))
+                    throw error("Expected initialized int, boolean or String local variable");
+                var value=expr(v.getInitializer());
+                var key="l_"+(++localCounter);
+                locals.put(symbol,key);
+                out.append(v.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.FINAL)?"const ":"let ").append(key).append(" = ").append(value).append(";\n");
+            }
+            case WhileLoopTree w -> {
+                out.append("while (").append(expr(w.getCondition())).append(") {\n");
+                loopDepth++; stmt(w.getStatement()); loopDepth--; out.append("}\n");
+            }
+            case DoWhileLoopTree w -> {
+                out.append("do {\n");loopDepth++;stmt(w.getStatement());loopDepth--;
+                out.append("} while (").append(expr(w.getCondition())).append(");\n");
+            }
+            case ForLoopTree f -> {
+                out.append("{\n");
+                for(var init:f.getInitializer())stmt(init);
+                out.append("for (;").append(f.getCondition()==null?"true":expr(f.getCondition())).append(';');
+                boolean first=true;
+                for(var update:f.getUpdate()){
+                    if(!first)out.append(',');
+                    out.append(updateExpression(update.getExpression()));first=false;
+                }
+                out.append(") {\n");loopDepth++;stmt(f.getStatement());loopDepth--;out.append("}\n}\n");
+            }
+            case BreakTree b -> {
+                if(loopDepth==0||b.getLabel()!=null)throw error("Only unlabelled loop break is supported");
+                out.append("break;\n");
+            }
+            case ContinueTree b -> {
+                if(loopDepth==0||b.getLabel()!=null)throw error("Only unlabelled loop continue is supported");
+                out.append("continue;\n");
+            }
             case IfTree i -> { out.append("if (").append(expr(i.getCondition())).append(") {\n"); stmt(i.getThenStatement()); out.append("}\n"); if(i.getElseStatement()!=null) {out.append("else {\n");stmt(i.getElseStatement());out.append("}\n");} }
             default -> throw error("Unsupported statement: "+s.getKind());
         }
     }
+    private static boolean isUpdate(ExpressionTree x) {
+        return x instanceof UnaryTree u && Set.of(Tree.Kind.POSTFIX_INCREMENT,Tree.Kind.PREFIX_INCREMENT,Tree.Kind.POSTFIX_DECREMENT,Tree.Kind.PREFIX_DECREMENT).contains(u.getKind());
+    }
+    private String updateExpression(ExpressionTree x) {
+        if(x instanceof AssignmentTree a) return field(a.getVariable())+" = "+expr(a.getExpression());
+        if(isUpdate(x)) {
+            var u=(UnaryTree)x;var f=field(u.getExpression());
+            boolean inc=u.getKind()==Tree.Kind.POSTFIX_INCREMENT||u.getKind()==Tree.Kind.PREFIX_INCREMENT;
+            return f+" = ("+f+(inc?" + 1":" - 1")+") | 0";
+        }
+        throw error("Unsupported loop update: "+x.getKind());
+    }
     private String field(ExpressionTree e) {
+        if(e instanceof IdentifierTree) {
+            var symbol=trees.getElement(TreePath.getPath(unit,e));
+            if(locals.containsKey(symbol))return locals.get(symbol);
+        }
         if(e instanceof IdentifierTree i && fields.containsKey(i.getName().toString()) && Objects.equals(trees.getElement(TreePath.getPath(unit,e)), trees.getElement(TreePath.getPath(unit,fields.get(i.getName().toString()))))) return "v_"+i.getName();
         throw error("Expected client state field: "+e);
     }
