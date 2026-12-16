@@ -28,7 +28,7 @@ tasks.register('syncReleases') {
     outputs.upToDateWhen { false }
     doLast {
         def data = new Properties()
-        def repos = [orbita:'PaCcBeTu3aKaT/Journal-Workspace', irkut:'PaCcBeTu3aKaT/Irkut', linotype:'PaCcBeTu3aKaT/Linotype']
+        def repos = [orbita:'PaCcBeTu3aKaT/Orbita', irkut:'PaCcBeTu3aKaT/Irkut', linotype:'PaCcBeTu3aKaT/Linotype']
         def client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()
         def fixture = System.getenv('ASTRONIKA_RELEASE_FIXTURES')
         repos.each { slug, repo ->
