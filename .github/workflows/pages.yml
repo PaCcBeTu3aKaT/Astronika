@@ -32,6 +32,12 @@ jobs:
         env:
           LINOTYPE_DIR: .linotype-engine
         run: bash ./gradlew --no-daemon check :website:generateSite -PsyncReleases=true
+      - name: Install mobile browser test dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Verify mobile site in Chromium
+        run: python website/checks/mobile_check.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

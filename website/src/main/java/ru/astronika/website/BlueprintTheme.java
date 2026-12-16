@@ -411,6 +411,63 @@ final class BlueprintTheme {
         css.rule(".product-intro figcaption","letter-spacing",".3px","font-size","9px");
         css.rule(".stamp-engine","font-size","11px","text-decoration","underline","text-underline-offset","3px");
         TechnologyMap.styles(css);
+        // Phone layout: keep the complete text navigation and the same drawing sheet.
+        css.media("(max-width:600px)", m -> {
+            m.rule("html","scrollbar-gutter","auto");
+            m.rule("body","font-size","16px","background-size","16px 16px");
+            m.rule(".wrap","padding","0 14px","min-width","0");
+            m.rule("header","display","grid","grid-template-columns","minmax(0,1fr) auto","gap","8px","padding","14px 0 8px");
+            m.rule(".brand","min-width","0","gap","8px");
+            m.rule(".brand-logo","width","36px","height","36px");
+            m.rule(".brand strong","font-size","18px","letter-spacing","1.5px");
+            m.rule(".brand small","display","block","font-size","8px","letter-spacing",".25px");
+            m.rule(".themes","gap","0","--theme-step","44px");
+            m.rule(".themes button","width","44px","height","44px","min-height","44px");
+            m.rule(".themes button:before","inset","13px");
+            m.rule(".theme-indicator","left","13px","bottom","2px","width","18px");
+            m.rule("nav","display","grid","grid-template-columns","repeat(6,minmax(0,1fr))","gap","0","padding","0","font-size","14px");
+            m.rule("nav a","grid-column","span 2","display","flex","align-items","center","justify-content","center","text-align","center","min-height","44px","padding","9px 3px","line-height","1.3","min-width","0");
+            m.rule("nav a:nth-child(n+4)","grid-column","span 3");
+            m.rule(".nav-indicator","bottom","0","left","8px","right","8px");
+            m.rule(".sheet","min-width","0","margin","16px 0","padding","20px 16px","overflow-wrap","break-word");
+            m.rule("h1,.intro h1","font-size","clamp(34px,9vw,44px)","letter-spacing","-1px","line-height","1.1");
+            m.rule("h2,.section-heading h2","font-size","23px");
+            m.rule(".intro","grid-template-columns","minmax(0,1fr)","gap","16px","padding-bottom","22px");
+            m.rule(".intro p","font-size","inherit");
+            m.rule(".intro figure,.product-intro figure","width","min(190px,75%)","max-width","190px","justify-self","center");
+            m.rule("figcaption,.product-intro figcaption","font-size","10px","letter-spacing",".3px","text-align","center");
+            m.rule(".section-heading","margin","24px 0 10px","gap","8px");
+            m.rule(".section-heading small","font-size","9px","white-space","normal","text-align","right");
+            m.rule(".product","grid-template-columns","30px minmax(0,1fr)","gap","3px 12px","padding","14px 0");
+            m.rule(".product h3","font-size","19px");
+            m.rule(".product p","font-size","14px");
+            m.rule(".product .more","grid-column","2","min-height","44px","display","inline-flex","align-items","center","justify-self","start","font-size","14px");
+            m.rule(".body-links","display","grid","grid-template-columns","minmax(0,1fr)","gap","0");
+            m.rule(".body-links a,.action","min-height","44px","display","inline-flex","align-items","center");
+            m.rule(".spec","font-size","inherit","margin","20px 0");
+            m.rule(".spec div","grid-template-columns","minmax(0,1fr)","gap","4px","padding","10px 0");
+            m.rule(".stamp","grid-template-columns","minmax(0,1fr)","font-size","12px","margin-top","24px");
+            m.rule(".stamp small","font-size","10px");
+            m.rule(".stamp>div+div","border-left","0","border-top","1px solid var(--line)","padding-left","0");
+            m.rule("footer","flex-direction","column","align-items","flex-start","gap","4px","padding","0 2px 18px");
+            m.rule(".footer-links","gap","4px 16px");
+            m.rule(".footer-links a","display","inline-flex","align-items","center","min-height","44px");
+            m.rule(".choices","gap","8px");
+            m.rule(".choices button","min-height","44px","padding","8px 12px");
+            m.rule(".connection-diagram,.diagram-scroll","min-width","0","max-width","100%");
+            m.rule(".diagram-scroll","max-height","min(55vh,420px)","overflow","auto","border","1px solid var(--line)");
+            m.rule("#technology .diagram-tools button","min-height","44px","min-width","44px","padding","8px 10px");
+            m.rule("#technology .diagram-tools","gap","6px");
+            m.rule(".diagram-node","touch-action","pan-x pan-y");
+            m.rule("pre","padding","12px","font-size","12px");
+        });
+        css.media("(max-width:380px)", m -> {
+            m.rule("header","grid-template-columns","minmax(0,1fr)","gap","0");
+            m.rule(".themes","justify-self","end","margin-left","0");
+            m.rule(".wrap","padding","0 12px");
+            m.rule(".sheet","padding","18px 14px");
+            m.rule("nav","font-size","13px");
+        });
         return css;
     }
 }
