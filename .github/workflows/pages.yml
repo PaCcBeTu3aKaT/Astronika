@@ -17,24 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout pinned Linotype
+        uses: actions/checkout@v4
+        with:
+          repository: PaCcBeTu3aKaT/Linotype
+          ref: d34466d1bbf559846669d53ba2b602b93f2395f1
+          path: .linotype-engine
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: oracle
           java-version: '27'
       - name: Test and generate
-        run: bash ./gradlew --no-daemon check :example:generateSite :website:generateSite exportLinotype -PsyncReleases=true
-      - name: Test generated JavaScript
-        run: node example/checks/client-test.cjs
-      - name: Verify standalone Linotype source distribution
-        run: |
-          mkdir -p "$RUNNER_TEMP/linotype-standalone"
-          unzip -q build/distributions/linotype-0.4.1-alpha-source.zip -d "$RUNNER_TEMP/linotype-standalone"
-          cd "$RUNNER_TEMP/linotype-standalone"
-          bash ./gradlew --no-daemon check :example:generateSite :linotype:publishToMavenLocal
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linotype-standalone-source
-          path: build/distributions/linotype-0.4.1-alpha-source.zip
+        env:
+          LINOTYPE_DIR: .linotype-engine
+        run: bash ./gradlew --no-daemon check :website:generateSite -PsyncReleases=true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -1,0 +1,6 @@
+.gradle/
+**/build/
+.linotype-engine/
+.idea/
+*.iml
+out/

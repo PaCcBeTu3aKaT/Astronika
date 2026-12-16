@@ -20,7 +20,7 @@ public final class Main {
         new Product("06", "resonance", "Резонанс", "Медиаплеер", "Концепция", "Java / Kotlin", "", "Медиаплеер с самостоятельным интерфейсом и возможностью настройки.", List.of("Локальные медиафайлы", "Библиотека и плейлисты", "Визуализация звука")),
         new Product("07", "quasar", "Квазар", "Локальный учебный ИИ", "Концепция", "Java", "", "Учебный помощник с приоритетом локальной работы, без обязательной подписки и облачного сервера.", List.of("Школьные дисциплины", "Локальное исполнение модели", "Работа с изображениями в перспективе")),
         new Product("08", "transit", "Транзит", "VPN-клиент", "Концепция", "Groovy / Kotlin", "", "Самостоятельный клиент для подключения к совместимым VPN-сервисам.", List.of("Настольная и мобильная версии", "Профили подключения", "Управление настройками")),
-        new Product("09", "linotype", "Линотип", "Java-движок веб-приложений", "Рабочий прототип", "Java 27", "", "Линотип генерирует этот сайт из Java. Уже поддерживается ограниченная компиляция клиентского Java-кода. В перспективе — интерактивная графика и визуальная среда разработки «Линотип: Студия».", List.of("Генерация HTML, CSS и JavaScript из Java", "Многостраничные сайты и переиспользуемые компоненты", "В перспективе: 2D, 3D, «Линотип: Студия» и дополнительные форматы экспорта"))
+        new Product("09", "linotype", "Линотип", "Java-движок веб-приложений", "Рабочий прототип", "Java 27", GH + "/Linotype", "Линотип генерирует этот сайт из Java. Уже поддерживается ограниченная компиляция клиентского Java-кода. В перспективе — интерактивная графика и визуальная среда разработки «Линотип: Студия».", List.of("Генерация HTML, CSS и JavaScript из Java", "Многостраничные сайты и переиспользуемые компоненты", "В перспективе: 2D, 3D, «Линотип: Студия» и дополнительные форматы экспорта"))
     );
     private static final List<Product> ACTIVE=List.of(PRODUCTS.get(0),PRODUCTS.get(1),PRODUCTS.get(8));
     private static final List<Product> LAB=PRODUCTS.subList(2,8);
@@ -67,8 +67,8 @@ public final class Main {
         String base="../../";var links=new ArrayList<Element>();
         if(!p.source.isEmpty()) {links.add(link("Исходный код на GitHub ↗",p.source));links.add(link("Релизы на GitHub ↗",p.source+"/releases"));}
         else if(!p.slug.equals("linotype")) links.add(paragraph("Публичный репозиторий пока не подключён."));
-        if(p.slug.equals("linotype")) { links.add(link("Документация Линотипа",pageUrl(base+"docs/linotype/"))); links.add(link("Исходный код движка на GitHub ↗",GH+"/Astronika/tree/main/linotype")); links.add(link("Ошибки и предложения ↗",GH+"/Astronika/issues")); } else if(!p.source.isEmpty()) links.add(link("Ошибки и предложения ↗",p.source+"/issues"));
-        return page(p.name,"products","ИЗДЕЛИЕ "+p.number,base,link("← Каталог",pageUrl(base+"products/")),section(group(textGroup(small("АСТ."+p.number+".000 / ПАСПОРТ ПРОДУКТА")),heading(p.name),paragraph(p.description)),ProductDrawings.figure(p.slug,base)).cssClass("intro product-intro"),paragraph(p.details).cssClass("product-description"),termList(spec("Технологии / направление",p.technology),spec("Состояние",p.status),spec("Загрузки",p.slug.equals("linotype")?"Исходный код доступен; отдельного выпуска пока нет":p.source.isEmpty()?"Публикация не подключена":"Список версий на GitHub")).cssClass("spec"),group(links.toArray(Element[]::new)).cssClass("body-links"),p.source.isEmpty()?group():releaseSection(p,releases),section(subheading(p.slug.equals("linotype")?"Возможности и планы":"Направления развития"),list(p.directions.stream().map(s->listItem(s)).toArray(Element[]::new))).cssClass("doc-section"));
+        if(p.slug.equals("linotype")) links.add(link("Документация Линотипа",pageUrl(base+"docs/linotype/"))); if(!p.source.isEmpty()) links.add(link("Ошибки и предложения ↗",p.source+"/issues"));
+        return page(p.name,"products","ИЗДЕЛИЕ "+p.number,base,link("← Каталог",pageUrl(base+"products/")),section(group(textGroup(small("АСТ."+p.number+".000 / ПАСПОРТ ПРОДУКТА")),heading(p.name),paragraph(p.description)),ProductDrawings.figure(p.slug,base)).cssClass("intro product-intro"),paragraph(p.details).cssClass("product-description"),termList(spec("Технологии / направление",p.technology),spec("Состояние",p.status),spec("Загрузки",p.source.isEmpty()?"Публикация не подключена":"Список версий на GitHub")).cssClass("spec"),group(links.toArray(Element[]::new)).cssClass("body-links"),p.source.isEmpty()?group():releaseSection(p,releases),section(subheading(p.slug.equals("linotype")?"Возможности и планы":"Направления развития"),list(p.directions.stream().map(s->listItem(s)).toArray(Element[]::new))).cssClass("doc-section"));
     }
     private static Element releaseSection(Product p,ReleaseCatalog catalog) {
         var entry=catalog.find(p.slug,p.source);var release=entry.release();
@@ -95,13 +95,13 @@ public final class Main {
     }
     private static Page creator() {
         return page("О создателе","creator","ЛИСТ 05","../",small("РАЗДЕЛ 05 / СВЕДЕНИЯ О РАЗРАБОТЧИКЕ"),heading("О создателе"),
-            subheading("PaCcBeTu3aKaT"),paragraph("Создатель и независимый разработчик Астроники."),
+            subheading("Kitrr1x (Кит)"),paragraph("Создатель и независимый разработчик Астроники."),
             paragraph("Основное направление — Java и технологии JVM, прикладные программы и инструменты разработки."),
             sectionTitle("Проекты","01"),rows(ACTIVE,"../"),
             section(sectionTitle("Контакты","02"),
                 termList(spec("Discord","@kitrr1x"),group(term("GitHub"),definition("PaCcBeTu3aKaT"),link("Открыть профиль ↗",GH))).cssClass("spec"),
                 paragraph("Об ошибках и предложениях сообщайте в GitHub Issues соответствующего проекта."),
-                textGroup(link("Сайт и Линотип — обращения ↗",GH+"/Astronika/issues").cssClass("doc-link"))).id("contacts"));
+                textGroup(link("Сайт Астроники — обращения ↗",GH+"/Astronika/issues").cssClass("doc-link")),textGroup(link("Линотип — обращения ↗",GH+"/Linotype/issues").cssClass("doc-link"))).id("contacts"));
     }
     private static Element choice(String key,String title,String... options) {
         var items=new ArrayList<Element>();
@@ -123,7 +123,7 @@ public final class Main {
         site.addPage("",home());
         site.addPage("products",page("Продукты","products","ЛИСТ 02","../",small("РАЗДЕЛ 02 / НОМЕНКЛАТУРА"),heading("Продукты"),sectionTitle("Основные проекты","01 / 02 / 09"),rows(ACTIVE,"../"),sectionTitle("Лаборатория","03 — 08"),rows(LAB,"../")));
         site.addPage("docs",page("Документация","docs","ЛИСТ 03","../",small("РАЗДЕЛ 03 / ДОКУМЕНТАЦИЯ"),heading("Техническая библиотека"),paragraph("Руководства и исходные материалы. Документация пополняется по мере разработки."),sectionTitle("Доступные материалы","09"),textGroup(link("Линотип — начало работы",pageUrl("linotype/")).cssClass("doc-link")),sectionTitle("Репозитории","01 / 02 / 09"),rows(ACTIVE,"../")));
-        site.addPage("docs/linotype",page("Линотип — начало работы","docs","ЛИСТ 03.09","../../",link("← Документация",pageUrl("../")),heading("Линотип: начало работы"),paragraph("Сайт создаётся Java-программой. Структура, стили и клиентские обработчики преобразуются в стандартные файлы браузера."),sectionTitle("Сборка","01"),paragraph("Для сборки исходников требуется JDK 27 и Gradle Wrapper. Посетителю сайта Java не нужна."),codeBlock(inlineCode("./gradlew test :website:generateSite\n")),paragraph("Результат: website/build/site/. Для тестирования тем и переходов рекомендуем локальный HTTP-сервер."),sectionTitle("Ограничения","02"),paragraph("Клиентский компилятор поддерживает ограниченное подмножество Java. Полный Java API, «Линотип: Студия» и графические движки ещё не реализованы.")));
+        site.addPage("docs/linotype",page("Линотип — начало работы","docs","ЛИСТ 03.09","../../",link("← Документация",pageUrl("../")),heading("Линотип: начало работы"),paragraph("Сайт создаётся Java-программой. Структура, стили и клиентские обработчики преобразуются в стандартные файлы браузера."),sectionTitle("Сборка","01"),paragraph("Для сборки сайта нужны JDK 27, Gradle Wrapper и отдельный репозиторий Линотипа. Посетителю сайта Java не нужна."),textGroup(link("Репозиторий Линотипа ↗",GH+"/Linotype")),codeBlock(inlineCode("./gradlew check :website:generateSite\n")),paragraph("Результат: website/build/site/. Для тестирования тем и переходов рекомендуем локальный HTTP-сервер."),sectionTitle("Ограничения","02"),paragraph("Клиентский компилятор поддерживает ограниченное подмножество Java. Полный Java API, «Линотип: Студия» и графические движки ещё не реализованы.")));
         site.addPage("about",about());
         site.addPage("creator",creator());
         site.addPage("settings",settings());

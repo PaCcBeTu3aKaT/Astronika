@@ -1,3 +1,12 @@
-rootProject.name = 'astronika-starter'
-include 'linotype', 'website'
-include 'example'
+rootProject.name = 'astronika'
+include 'website'
+
+def engine = file(providers.gradleProperty('linotypeDir').orElse(providers.environmentVariable('LINOTYPE_DIR')).orElse('../Linotype').get())
+if (!new File(engine, 'settings.gradle').isFile()) {
+    throw new GradleException("Linotype checkout not found at ${engine}. Clone Linotype beside Astronika, or specify -PlinotypeDir.")
+}
+includeBuild(engine) {
+    dependencySubstitution {
+        substitute module('ru.astronika:linotype') using project(':linotype')
+    }
+}

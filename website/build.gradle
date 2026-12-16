@@ -6,7 +6,7 @@ import java.time.Duration
 
 apply plugin: 'application'
 dependencies {
-    implementation project(':linotype')
+    implementation 'ru.astronika:linotype:0.4.1-alpha'
     def localJUnit = System.getenv('JUNIT_STANDALONE')
     if (localJUnit) {
         testImplementation files(localJUnit)
@@ -28,7 +28,7 @@ tasks.register('syncReleases') {
     outputs.upToDateWhen { false }
     doLast {
         def data = new Properties()
-        def repos = [orbita:'PaCcBeTu3aKaT/Journal-Workspace', irkut:'PaCcBeTu3aKaT/Irkut']
+        def repos = [orbita:'PaCcBeTu3aKaT/Journal-Workspace', irkut:'PaCcBeTu3aKaT/Irkut', linotype:'PaCcBeTu3aKaT/Linotype']
         def client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()
         def fixture = System.getenv('ASTRONIKA_RELEASE_FIXTURES')
         repos.each { slug, repo ->

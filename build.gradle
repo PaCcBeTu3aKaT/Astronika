@@ -23,17 +23,3 @@ tasks.register('verifyGeneratedMarkup') {
 subprojects {
     tasks.named('check') { dependsOn rootProject.tasks.named('verifyGeneratedMarkup') }
 }
-
-// A portable source distribution, independent of the Astronika website.
-tasks.register('exportLinotype', Zip) {
-    group = 'distribution'
-    archiveFileName = "linotype-0.4.1-alpha-source.zip"
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    from(rootDir) {
-        include 'gradlew','gradlew.bat','gradle/wrapper/**','.gitignore','build.gradle','LINOTYPE_ARCHITECTURE.md'
-        include 'linotype/build.gradle','linotype/src/**','example/build.gradle','example/src/**','example/checks/**'
-        include 'linotype-distribution/**'
-    }
-    from('linotype-distribution') { include 'settings.gradle','README.md' }
-    duplicatesStrategy = DuplicatesStrategy.FAIL
-}
