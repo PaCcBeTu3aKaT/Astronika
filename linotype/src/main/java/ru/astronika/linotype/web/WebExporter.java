@@ -74,10 +74,10 @@ public final class WebExporter {
         }
         if (!classes.isEmpty()) writer.attribute("class", classes);
         e.attributes().forEach((k,v) -> { if (!k.equals("class")) writer.attribute(k,v); });
-        if (e.tag() == Element.Tag.BUTTON) writer.attribute("type", "button");
+        if (e.tag() == Element.Tag.BUTTON && !e.attributes().containsKey("type")) writer.attribute("type", "button");
         if (e.clickHandler() != null) { bindings.add(e.clickHandler()); writer.attribute("data-linotype-click", e.clickHandler()); }
         writer.finish();
-        if (e.tag() == Element.Tag.IMG || e.tag() == Element.Tag.BR) { writer.newline(); return; }
+        if (e.tag() == Element.Tag.IMG || e.tag() == Element.Tag.BR || e.tag() == Element.Tag.INPUT) { writer.newline(); return; }
         writer.text(e.text());
         for (var child : e.children()) render(child, writer, css, ids, bindings, sequence);
         writer.end(tag); writer.newline();

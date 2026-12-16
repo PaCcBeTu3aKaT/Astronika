@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1] / 'build/site'
 preview_dir = Path(sys.argv[1]) if len(sys.argv)>1 else None
 pages = sorted(root.rglob('*.html'))
-assert len(pages)==15
+assert len(pages)==17
 links=0
 for path in pages:
     soup=BeautifulSoup(path.read_text(), 'html.parser')

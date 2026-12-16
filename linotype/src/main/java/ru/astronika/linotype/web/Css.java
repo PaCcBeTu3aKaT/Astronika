@@ -22,5 +22,12 @@ public final class Css {
         Css nested=new Css(); rules.accept(nested);
         output.append("@media ").append(condition).append(" {\n").append(nested.render()).append("}\n");return this;
     }
+    public Css keyframes(String name, Consumer<Css> frames) {
+        if(!name.matches("[a-zA-Z][a-zA-Z0-9_-]*")) throw new IllegalArgumentException("Invalid animation name");
+        Css nested = new Css(); frames.accept(nested);
+        output.append("@keyframes ").append(name).append(" {\n").append(nested.render()).append("}\n");
+        return this;
+    }
+    public Css pageTransitions() {output.append("@view-transition {\n  navigation: auto;\n}\n"); return this;}
     public String render() { return output.toString(); }
 }

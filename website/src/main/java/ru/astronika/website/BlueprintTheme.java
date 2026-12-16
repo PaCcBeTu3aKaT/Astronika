@@ -7,17 +7,17 @@ final class BlueprintTheme {
     static Css stylesheet() {
         var css = new Css();
         css.rule(":root",
-            "--bg", "#eeede5",
-            "--ink", "#283c42",
+            "--bg", "#E7E4D9",
+            "--ink", "#303D3F",
             "--muted", "#506365",
             "--line", "#b6c3c0",
-            "--grid", "rgba(55,95,95,.055)",
+            "--grid", "rgba(55,95,95,.035)",
             "--accent", "#93411f",
             "--panel", "#e5e8df",
             "color-scheme", "light");
         css.rule(":root[data-theme=dark]",
-            "--bg", "#14191f",
-            "--ink", "#d5dedf",
+            "--bg", "#191D20",
+            "--ink", "#CED1C8",
             "--muted", "#a2b3b5",
             "--line", "#3a5257",
             "--grid", "rgba(90,170,160,.055)",
@@ -26,11 +26,11 @@ final class BlueprintTheme {
             "color-scheme", "dark");
         css.rule(":root[data-theme=blue]",
             "--bg", "#203e51",
-            "--ink", "#e0e9e9",
+            "--ink", "#D1DCD9",
             "--muted", "#b7cdd7",
             "--line", "#557689",
-            "--grid", "rgba(170,210,220,.065)",
-            "--accent", "#ffb071",
+            "--grid", "rgba(170,210,220,.04)",
+            "--accent", "#F2AC75",
             "--panel", "#294a5c",
             "color-scheme", "dark");
         css.rule("*",
@@ -107,10 +107,10 @@ final class BlueprintTheme {
             "content", "\"\"",
             "position", "absolute",
             "inset", "7px 5px",
-            "background", "#eeede5",
+            "background", "#E7E4D9",
             "border", "1px solid #718183");
         css.rule(".themes button[data-theme=dark]:before",
-            "background", "#14191f");
+            "background", "#191D20");
         css.rule(".themes button[data-theme=blue]:before",
             "background", "#203e51");
         css.rule(".themes button[aria-pressed=true]:after",
@@ -342,6 +342,52 @@ final class BlueprintTheme {
             m.rule(".themes button", "width", "32px");
             m.rule(".footer-links", "gap", "10px");
         });
+        css.rule("html","scrollbar-gutter","stable");
+        css.rule(".wrap","min-height","100vh","display","flex","flex-direction","column");
+        css.rule(".sheet","flex","1");
+        css.rule(".sheet:before,.sheet:after","display","block","width","12px","height","12px","font-size","0","line-height","0","background","linear-gradient(var(--muted),var(--muted)) center / 12px 1px no-repeat,linear-gradient(var(--muted),var(--muted)) center / 1px 12px no-repeat","pointer-events","none");
+        css.rule(".sheet:before","left","-6.5px","top","-6.5px");
+        css.rule(".sheet:after","right","-6.5px","bottom","-6.5px");
+        css.rule("header","view-transition-name","masthead");
+        css.rule("nav","view-transition-name","navigation");
+        css.rule("nav a","position","relative");
+        css.rule("nav a[aria-current=page]","border-color","transparent");
+        css.rule(".nav-indicator","position","absolute","height","2px","bottom","-2px","left","0","right","0","background","var(--accent)","view-transition-name","nav-indicator");
+        css.rule(".themes","position","relative","--theme-step","36px");
+        css.rule(".themes button[aria-pressed=true]:after","display","none");
+        css.rule(".theme-indicator","position","absolute","height","2px","bottom","0","left","5px","width","18px","background","var(--accent)","pointer-events","none","transition","transform 250ms ease");
+        css.rule(":root[data-theme=dark] .theme-indicator","transform","translateX(var(--theme-step))");
+        css.rule(":root[data-theme=blue] .theme-indicator","transform","translateX(calc(2 * var(--theme-step)))");
+        css.media("(max-width:520px)",m->m.rule(".themes","--theme-step","23px"));
+        css.media("(max-width:420px)",m->m.rule(".themes","--theme-step","32px"));
+        css.rule("body,.sheet,header,nav,a,button,p,small","transition","background-color 250ms ease,color 250ms ease,border-color 250ms ease");
+        css.rule(".sheet","view-transition-name","drawing-sheet");
+        css.rule("::view-transition-old(root),::view-transition-new(root),::view-transition-old(masthead),::view-transition-new(masthead),::view-transition-old(navigation),::view-transition-new(navigation)","animation-duration","1ms");
+        css.rule("::view-transition-group(nav-indicator)","animation-duration","300ms");
+        css.rule("::view-transition-old(drawing-sheet)","animation","sheet-away 300ms ease both");
+        css.rule("::view-transition-new(drawing-sheet)","animation","sheet-in 300ms ease both");
+        css.keyframes("sheet-away",f->f.rule("to","transform","translateX(-104%)","opacity","0"));
+        css.keyframes("sheet-in",f->f.rule("from","transform","translateX(104%)","opacity","0"));
+        css.keyframes("diagram-appear",f->f.rule("from","opacity","0").rule("to","opacity","1"));
+        css.rule(".intro figure","animation","diagram-appear 700ms ease both");
+        css.pageTransitions();
+        css.rule(":root[data-grid=off]","--grid","transparent");
+        css.rule(":root[data-grid=strong]","--grid","rgba(120,145,145,.13)");
+        css.rule(":root[data-scale=small] .sheet","font-size","14px");
+        css.rule(":root[data-scale=large] .sheet","font-size","19px");
+        css.rule(":root[data-motion=off] *,:root[data-motion=off] *:before,:root[data-motion=off] *:after","animation-duration","0s","transition-duration","0s");
+        css.rule(":root[data-motion=off]::view-transition-group(*),:root[data-motion=off]::view-transition-old(*),:root[data-motion=off]::view-transition-new(*)","animation-duration","0s");
+        css.media("(prefers-reduced-motion: reduce)",m->{
+            m.rule("*,*:before,*:after","animation-duration","0s","transition-duration","0s");
+            m.rule("::view-transition-group(*),::view-transition-old(*),::view-transition-new(*)","animation-duration","0s");
+        });
+        css.rule(".action","display","inline-block","padding","10px 18px","background","var(--ink)","color","var(--bg)","border","1px solid var(--ink)","text-decoration","none");
+        css.rule(".form-field","display","grid","gap","6px","margin","16px 0");
+        css.rule(".form-field input,.form-field textarea","font","inherit","color","var(--ink)","background","var(--panel)","border","1px solid var(--line)","padding","10px","width","100%");
+        css.rule(".choices","display","flex","flex-wrap","wrap","gap","12px","margin","12px 0");
+        css.rule(".choices button","background","transparent","border","1px solid var(--line)","padding","8px 12px");
+        css.rule(".choices button[aria-pressed=true]","border-color","var(--accent)","color","var(--accent)");
+        TechnologyMap.styles(css);
         return css;
     }
 }

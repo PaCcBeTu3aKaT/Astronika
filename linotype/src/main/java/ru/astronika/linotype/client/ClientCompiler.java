@@ -20,6 +20,8 @@ public final class ClientCompiler {
     private final Set<String> targets=new LinkedHashSet<>();
     private final StringBuilder out=new StringBuilder();
     private boolean themeRuntime;
+    private boolean preferenceRuntime;
+    private boolean mailRuntime;
     private Trees trees;
     private CompilationUnitTree unit;
     private ClientCompiler() {}
@@ -77,6 +79,37 @@ public final class ClientCompiler {
               applyTheme(key, value, false);
             }
             """);
+        if(preferenceRuntime) out.append("""
+            function preference(key,value,persist) {
+              if (!['grid','scale','motion'].includes(key)) return;
+              const options = {grid:['off','normal','strong'],scale:['small','normal','large'],motion:['on','off']};
+              if (!options[key].includes(value)) return;
+              document.documentElement.dataset[key] = value;
+              for (const b of document.querySelectorAll('button[data-pref]')) {
+                if (b.dataset.pref === key) b.setAttribute('aria-pressed',String(b.dataset.value===value));
+              }
+              if(persist) {try {localStorage.setItem('linotype-pref-'+key,value);} catch {}}
+            }
+            function restorePreference(key,fallback) {
+              let value=fallback;
+              try {value=localStorage.getItem('linotype-pref-'+key)||fallback;} catch {}
+              preference(key,value,false);
+            }
+            """);
+        if(mailRuntime) out.append("""
+            function enableMailForm(id,recipient) {
+              const form=document.getElementById(id);
+              if(!form || form.dataset.mailRecipient!==recipient) return;
+              form.addEventListener('submit',event=>{
+                event.preventDefault();
+                if(!form.reportValidity()) return;
+                const subject=form.elements.namedItem('subject').value.trim();
+                const body=form.elements.namedItem('message').value.trim();
+                if(!subject || !body) return;
+                location.href='mailto:'+recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+              });
+            }
+            """);
         out.append("const init = document.documentElement && document.documentElement.dataset && document.documentElement.dataset.linotypeInit;\nif (init && handlers.has(init)) handlers.get(init)();\n})();\n");
         return new Result(out.toString(),methods.keySet(),targets);
     }
@@ -96,6 +129,9 @@ public final class ClientCompiler {
                         case "text" -> { targets.add(id); out.append("document.getElementById(").append(quote(id)).append(").textContent = ").append(expr(m.getArguments().get(1))).append(";\n"); }
                         case "setTheme" -> { themeRuntime=true; out.append("applyTheme(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(",true);\n"); }
                         case "restoreTheme" -> { themeRuntime=true; out.append("restoreTheme(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
+                        case "setPreference" -> { preferenceRuntime=true; out.append("preference(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(",true);\n"); }
+                        case "restorePreference" -> { preferenceRuntime=true; out.append("restorePreference(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
+                        case "enableMailForm" -> { mailRuntime=true; out.append("enableMailForm(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
                         default -> throw error("Unsupported Browser API: "+element.getSimpleName());
                     }
                 } else throw error("Unsupported statement: "+x.getKind());
