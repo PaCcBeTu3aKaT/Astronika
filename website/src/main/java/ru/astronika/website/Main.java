@@ -98,7 +98,7 @@ public final class Main {
             subheading("PaCcBeTu3aKaT"),paragraph("Создатель и независимый разработчик Астроники."),
             paragraph("Основное направление — Java и технологии JVM, прикладные программы и инструменты разработки."),
             sectionTitle("Проекты","01"),rows(ACTIVE,"../"),
-            section(group(sectionTitle("Контакты","02"),
+            section(sectionTitle("Контакты","02"),
                 termList(spec("Discord","@kitrr1x"),group(term("GitHub"),definition("PaCcBeTu3aKaT"),link("Открыть профиль ↗",GH))).cssClass("spec"),
                 paragraph("Об ошибках и предложениях сообщайте в GitHub Issues соответствующего проекта."),
                 textGroup(link("Сайт и Линотип — обращения ↗",GH+"/Astronika/issues").cssClass("doc-link"))).id("contacts"));
