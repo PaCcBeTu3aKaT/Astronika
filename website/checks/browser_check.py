@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1] / 'build/site'
 preview_dir = Path(sys.argv[1]) if len(sys.argv)>1 else None
 pages = sorted(root.rglob('*.html'))
-assert len(pages)==17
+assert len(pages)==16
 links=0
 for path in pages:
     soup=BeautifulSoup(path.read_text(), 'html.parser')
@@ -59,6 +59,18 @@ with sync_playwright() as p:
         load(root/'products/index.html');assert pg.locator('html').get_attribute('data-theme')==theme
         load(root/'index.html')
     print('PASS: all themes, aria-pressed, preference restoration using storage double')
+    load(root/'about/index.html')
+    diagram=pg.locator('#technology')
+    core=diagram.locator('[data-node=core]'); irkut=diagram.locator('[data-node=irkut]')
+    core.click();assert core.get_attribute('aria-pressed')=='true'
+    irkut.click(modifiers=['Shift']);assert irkut.get_attribute('aria-pressed')=='true' and core.get_attribute('aria-pressed')=='true'
+    core.click(modifiers=['Shift']);assert core.get_attribute('aria-pressed')=='false'
+    irkut.press('Escape');assert diagram.locator('.diagram-node.selected').count()==0
+    diagram.get_by_role('button',name='Увеличить схему').click()
+    assert diagram.locator('.diagram-scale').inner_text()=='125%'
+    diagram.get_by_role('button',name='Сбросить масштаб').click()
+    assert diagram.locator('.diagram-scale').inner_text()=='100%'
+    print('PASS: multiple diagram selection, Escape and zoom')
     for width in [320,390,768,1200]:
         pg.set_viewport_size({'width':width,'height':850})
         for path in pages:

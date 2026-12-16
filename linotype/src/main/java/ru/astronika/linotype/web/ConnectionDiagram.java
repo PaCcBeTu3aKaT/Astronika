@@ -24,12 +24,13 @@ public final class ConnectionDiagram {
     private static String pct(double n,double whole){return String.format(Locale.ROOT,"%.5f%%",100*n/whole);}
     public Element render(){
         var items=new ArrayList<Element>();
-        for(int i=0;i<edges.size();i++)for(int j=1;j<edges.get(i).points.size();j++)items.add(span("").cssClass("connection "+line(i,j)).attr("aria-hidden","true"));
-        for(var n:nodes)items.add(link(n.label,"#"+key(n)).id(key(n)).cssClass("diagram-node"));
+        for(int i=0;i<edges.size();i++)for(int j=1;j<edges.get(i).points.size();j++)items.add(span("").cssClass("connection "+line(i,j)).attr("aria-hidden","true").attr("data-edge-from",edges.get(i).from).attr("data-edge-to",edges.get(i).to));
+        for(var n:nodes)items.add(link(n.label,"#"+key(n)).id(key(n)).cssClass("diagram-node").attr("data-node",n.id));
         var details=new ArrayList<Element>();
-        details.add(paragraph("Выберите узел, чтобы увидеть его назначение и связи.").cssClass("diagram-hint"));
-        for(var n:nodes)details.add(group(subheading(n.label),paragraph(n.description),n.url.isEmpty()?group():textGroup(link("Подробнее",n.url).cssClass("doc-link"))).cssClass("diagram-detail detail-"+n.id));
-        return group(group(group(items.toArray(Element[]::new)).cssClass("diagram-canvas")).cssClass("diagram-scroll"),paragraph("Сплошная линия — реализованная связь. Пунктир — планируемая."),group(details.toArray(Element[]::new)),textGroup(link("Показать всю схему","#"+id).cssClass("doc-link"))).id(id).cssClass("connection-diagram");
+        details.add(paragraph("Выберите узел. Shift + нажатие добавляет или снимает выделение.").cssClass("diagram-hint"));
+        for(var n:nodes)details.add(group(subheading(n.label),paragraph(n.description),n.url.isEmpty()?group():textGroup(link("Подробнее",n.url).cssClass("doc-link"))).cssClass("diagram-detail detail-"+n.id).attr("data-detail",n.id));
+        return group(group(button("−").attr("data-diagram-action","out").attr("aria-label","Уменьшить схему"),span("100%").cssClass("diagram-scale").attr("aria-live","polite"),button("+").attr("data-diagram-action","in").attr("aria-label","Увеличить схему"),button("Сброс").attr("data-diagram-action","reset").attr("aria-label","Сбросить масштаб"),button("Несколько").attr("data-diagram-action","multi").attr("aria-pressed","false")).cssClass("diagram-tools"),
+            group(group(items.toArray(Element[]::new)).cssClass("diagram-canvas")).cssClass("diagram-scroll"),paragraph("Сплошная линия — реализованная связь. Пунктир — планируемая."),group(details.toArray(Element[]::new)).attr("aria-live","polite"),textGroup(link("Показать всю схему","#"+id).cssClass("doc-link").attr("data-diagram-action","clear"))).id(id).cssClass("connection-diagram");
     }
     public void styles(Css css){
         String root="#"+id;
@@ -47,8 +48,22 @@ public final class ConnectionDiagram {
                 css.rule(root+" ."+line(i,j),"left",pct(a.x,width),"top",pct(a.y,height),"width",pct(Math.hypot(dx,dy),width),"transform","rotate("+Math.toDegrees(Math.atan2(dy,dx))+"deg)","border-top-style",e.planned?"dashed":"solid");
             }
         }
+        css.rule(root+" .diagram-tools","display","none");
+        css.rule(root+"[data-interactive] .diagram-tools","display","flex","align-items","center","gap","10px","flex-wrap","wrap","margin-bottom","12px");
+        css.rule(root+" .diagram-tools button","border","1px solid var(--line)","background","transparent","color","var(--ink)","padding","6px 12px","font","inherit","cursor","pointer");
+        css.rule(root+" .diagram-tools button[aria-pressed=true]","border-color","var(--accent)","color","var(--accent)");
+        css.rule(root+" .diagram-scroll","overscroll-behavior","contain");
+        css.rule(root+"[data-interactive] .diagram-scroll","cursor","grab");
+        css.rule(root+"[data-interactive] .diagram-scroll[data-dragging]","cursor","grabbing","user-select","none");
+        css.rule(root+" .diagram-node:focus:not(:focus-visible)","outline","none");
+        css.rule(root+"[data-interactive][data-selection] .diagram-node:not(.selected):not(.related),"+root+"[data-interactive][data-selection] .connection:not(.related)","opacity",".36");
+        css.rule(root+"[data-interactive] .diagram-node.selected","border-color","var(--accent)","color","var(--accent)","opacity","1");
+        css.rule(root+"[data-interactive] .diagram-node.related","opacity","1");
+        css.rule(root+"[data-interactive] .connection.related","opacity","1","border-top-color","var(--accent)");
+        css.rule(root+"[data-interactive] .diagram-detail.selected","display","block");
+        css.rule(root+"[data-interactive][data-selection] .diagram-hint","display","none");
         for(var n:nodes){
-            String selected=root+":has(#"+key(n)+":target)";
+            String selected=root+":not([data-interactive]):has(#"+key(n)+":target)";
             css.rule(selected+" .diagram-node,"+selected+" .connection","opacity",".28");
             css.rule(selected+" #"+key(n),"opacity","1","border-color","var(--accent)","color","var(--accent)");
             css.rule(selected+" .diagram-hint","display","none");

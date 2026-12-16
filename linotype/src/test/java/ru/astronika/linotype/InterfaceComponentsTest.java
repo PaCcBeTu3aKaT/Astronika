@@ -33,6 +33,13 @@ class InterfaceComponentsTest {
         assertTrue(js.contains("restorePreference(\"grid\",\"normal\")"));
         assertTrue(js.contains("enablePageMotion(\"nav a\",\"data-order\")"));
     }
+    @Test void emitsDiagramInteractionOnlyWhenRequested() throws Exception {
+        var src=Files.writeString(temp.resolve("Client.java"),"import ru.astronika.linotype.client.Browser; public class Client { public static void init(){Browser.enableDiagram(\"graph\",\"multiple\");} }");
+        var js=ClientCompiler.compile(src).javascript();
+        assertTrue(js.contains("enableDiagram(\"graph\",\"multiple\")"));
+        assertTrue(js.contains("e.shiftKey"));
+        assertTrue(js.contains("selected.delete"));
+    }
     @Test void generatesGraphNodesAndPlannedConnectionStyles() {
         var g=new ConnectionDiagram("test",100,100,List.of(new ConnectionDiagram.Node("a","A",0,0,20,20,"A",""),new ConnectionDiagram.Node("b","B",0,70,20,20,"B","")),List.of(new ConnectionDiagram.Edge("a","b",true,List.of(new ConnectionDiagram.Point(10,20),new ConnectionDiagram.Point(10,70)))));
         var css=new Css();g.styles(css);

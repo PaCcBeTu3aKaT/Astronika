@@ -23,6 +23,7 @@ public final class ClientCompiler {
     private boolean preferenceRuntime;
     private boolean mailRuntime;
     private boolean navigationRuntime;
+    private boolean diagramRuntime;
     private Trees trees;
     private CompilationUnitTree unit;
     private ClientCompiler() {}
@@ -141,6 +142,79 @@ public final class ClientCompiler {
               } catch {}
             }
             """);
+        if(diagramRuntime) out.append("""
+            function enableDiagram(id,mode) {
+              const root=document.getElementById(id);
+              if(!root || root.dataset.interactive) return;
+              const nodes=[...root.querySelectorAll('[data-node]')];
+              const edges=[...root.querySelectorAll('[data-edge-from]')];
+              const details=[...root.querySelectorAll('[data-detail]')];
+              const scroll=root.querySelector('.diagram-scroll'), canvas=root.querySelector('.diagram-canvas');
+              const selected=new Set();
+              let multi=false, zoom=1, drag=null;
+              root.dataset.interactive='true';
+              function render() {
+                const neighbors=new Set(selected);
+                for(const e of edges) {
+                  const active=selected.has(e.dataset.edgeFrom)||selected.has(e.dataset.edgeTo);
+                  e.classList.toggle('related',active);
+                  if(active){neighbors.add(e.dataset.edgeFrom);neighbors.add(e.dataset.edgeTo);}
+                }
+                root.toggleAttribute('data-selection',selected.size>0);
+                for(const n of nodes){
+                  const active=selected.has(n.dataset.node);
+                  n.classList.toggle('selected',active);
+                  n.classList.toggle('related',neighbors.has(n.dataset.node));
+                  n.setAttribute('aria-pressed',String(active));
+                }
+                for(const d of details)d.classList.toggle('selected',selected.has(d.dataset.detail));
+              }
+              function select(n,additive) {
+                if(!additive)selected.clear();
+                if(selected.has(n.dataset.node))selected.delete(n.dataset.node);
+                else selected.add(n.dataset.node);
+                render();
+              }
+              function scale(value) {
+                zoom=Math.max(1,Math.min(2.5,value));
+                canvas.style.width=(zoom*100)+'%';
+                canvas.style.minWidth=(540*zoom)+'px';
+                root.querySelector('.diagram-scale').textContent=Math.round(zoom*100)+'%';
+              }
+              for(const n of nodes){
+                n.setAttribute('role','button');
+                n.addEventListener('click',e=>{e.preventDefault();select(n,mode==='multiple'&&(e.shiftKey||multi));});
+                n.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();select(n,mode==='multiple'&&(e.shiftKey||multi));}});
+                if(location.hash==='#'+n.id)selected.add(n.dataset.node);
+              }
+              root.addEventListener('click',e=>{
+                const action=e.target.closest('[data-diagram-action]');
+                if(!action)return;
+                e.preventDefault();
+                switch(action.dataset.diagramAction){
+                  case 'clear':selected.clear();render();break;
+                  case 'in':scale(zoom+.25);break;
+                  case 'out':scale(zoom-.25);break;
+                  case 'reset':scale(1);scroll.scrollLeft=0;break;
+                  case 'multi':multi=!multi;action.setAttribute('aria-pressed',String(multi));break;
+                }
+              });
+              root.addEventListener('keydown',e=>{if(e.key==='Escape'){selected.clear();render();}});
+              scroll.addEventListener('pointerdown',e=>{
+                if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('[data-node]'))return;
+                drag={x:e.clientX,y:e.clientY,left:scroll.scrollLeft,moved:false};
+                scroll.setPointerCapture(e.pointerId);
+              });
+              scroll.addEventListener('pointermove',e=>{
+                if(!drag)return;
+                if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;
+                if(drag.moved){scroll.dataset.dragging='true';scroll.scrollLeft=drag.left+drag.x-e.clientX;}
+              });
+              scroll.addEventListener('pointerup',()=>{if(drag&&!drag.moved){selected.clear();render();}drag=null;delete scroll.dataset.dragging;});
+              scroll.addEventListener('pointercancel',()=>{drag=null;delete scroll.dataset.dragging;});
+              render();
+            }
+            """);
         out.append("const init = document.documentElement && document.documentElement.dataset && document.documentElement.dataset.linotypeInit;\nif (init && handlers.has(init)) handlers.get(init)();\n})();\n");
         return new Result(out.toString(),methods.keySet(),targets);
     }
@@ -164,6 +238,7 @@ public final class ClientCompiler {
                         case "restorePreference" -> { preferenceRuntime=true; out.append("restorePreference(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
                         case "enableMailForm" -> { mailRuntime=true; out.append("enableMailForm(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
                         case "enablePageMotion" -> { navigationRuntime=true; out.append("enablePageMotion(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
+                        case "enableDiagram" -> { diagramRuntime=true; out.append("enableDiagram(").append(quote(id)).append(',').append(expr(m.getArguments().get(1))).append(");\n"); }
                         default -> throw error("Unsupported Browser API: "+element.getSimpleName());
                     }
                 } else throw error("Unsupported statement: "+x.getKind());

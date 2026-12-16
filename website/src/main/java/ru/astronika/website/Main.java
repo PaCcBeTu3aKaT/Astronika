@@ -20,7 +20,7 @@ public final class Main {
         new Product("06", "resonance", "Резонанс", "Медиаплеер", "Концепция", "Java / Kotlin", "", "Медиаплеер с самостоятельным интерфейсом и возможностью настройки.", List.of("Локальные медиафайлы", "Библиотека и плейлисты", "Визуализация звука")),
         new Product("07", "quasar", "Квазар", "Локальный учебный ИИ", "Концепция", "Java", "", "Учебный помощник с приоритетом локальной работы, без обязательной подписки и облачного сервера.", List.of("Школьные дисциплины", "Локальное исполнение модели", "Работа с изображениями в перспективе")),
         new Product("08", "transit", "Транзит", "VPN-клиент", "Концепция", "Groovy / Kotlin", "", "Самостоятельный клиент для подключения к совместимым VPN-сервисам.", List.of("Настольная и мобильная версии", "Профили подключения", "Управление настройками")),
-        new Product("09", "linotype", "Линотип", "Java-движок веб-приложений", "Рабочий прототип", "Java 27", "", "Линотип генерирует этот сайт из Java. Уже поддерживается ограниченная компиляция клиентского Java-кода. В перспективе — интерактивная графика и визуальная среда разработки Studio.", List.of("Генерация HTML, CSS и JavaScript из Java", "Многостраничные сайты и переиспользуемые компоненты", "В перспективе: 2D, 3D, Studio и дополнительные форматы экспорта"))
+        new Product("09", "linotype", "Линотип", "Java-движок веб-приложений", "Рабочий прототип", "Java 27", "", "Линотип генерирует этот сайт из Java. Уже поддерживается ограниченная компиляция клиентского Java-кода. В перспективе — интерактивная графика и визуальная среда разработки «Линотип: Студия».", List.of("Генерация HTML, CSS и JavaScript из Java", "Многостраничные сайты и переиспользуемые компоненты", "В перспективе: 2D, 3D, «Линотип: Студия» и дополнительные форматы экспорта"))
     );
     private static final List<Product> ACTIVE=List.of(PRODUCTS.get(0),PRODUCTS.get(1),PRODUCTS.get(8));
     private static final List<Product> LAB=PRODUCTS.subList(2,8);
@@ -42,15 +42,15 @@ public final class Main {
         return navigation(children.toArray(Element[]::new)).attr("aria-label","Основная навигация");
     }
     private static Element stamp(String sheet,String title,String base) {
-        int number=sheet.startsWith("ИЗДЕЛИЕ ")?8+Integer.parseInt(sheet.substring(8)):sheet.equals("ЛИСТ 03.09")?8:Integer.parseInt(sheet.substring(5));
-        String count=String.format(Locale.ROOT,"ЛИСТ %02d / %02d",number,8+PRODUCTS.size());
+        int number=sheet.startsWith("ИЗДЕЛИЕ ")?7+Integer.parseInt(sheet.substring(8)):sheet.equals("ЛИСТ 03.09")?7:Integer.parseInt(sheet.substring(5));
+        String count=String.format(Locale.ROOT,"ЛИСТ %02d / %02d",number,7+PRODUCTS.size());
         return group(group(small("РАЗРАБОТЧИК"),emphasis("АСТРОНИКА"),span("2026")),
-            group(small("АСТ. WEB. 001"),emphasis(title),small(count+" / РЕД. 0.4.0"),
+            group(small("АСТ. WEB. 001"),emphasis(title),small(count+" / РЕД. 0.4.1"),
                 link("Сформировано Линотипом",pageUrl(base+"products/linotype/")).cssClass("stamp-engine"))).cssClass("stamp");
     }
     private static Page page(String title,String active,String sheet,String base,Element... body) {
         var content=new ArrayList<>(Arrays.asList(body));content.add(stamp(sheet,title,base));
-        return new Page(title+" — Астроника","ru",group(link("К содержанию","#main").cssClass("skip"),header(base),nav(active,base),Element.main(content.toArray(Element[]::new)).id("main").cssClass("sheet"),pageFooter(small("ASTRONIKA / 2026"),group(link("Настройки",pageUrl(base+"settings/")),link("Обратная связь",pageUrl(base+"feedback/")),link("GitHub ↗",GH)).cssClass("footer-links"))).cssClass("wrap"));
+        return new Page(title+" — Астроника","ru",group(link("К содержанию","#main").cssClass("skip"),header(base),nav(active,base),Element.main(content.toArray(Element[]::new)).id("main").cssClass("sheet"),pageFooter(small("ASTRONIKA / 2026"),group(link("Настройки",pageUrl(base+"settings/")),link("Контакты",pageUrl(base+"creator/")+"#contacts"),link("GitHub ↗",GH)).cssClass("footer-links"))).cssClass("wrap"));
     }
     private static Element rows(List<Product> products,String base) {
         return group(products.stream().map(p->{String url=pageUrl(base+"products/"+p.slug);return article(compactGroup(span("АСТ"),lineBreak(),span(p.number)).cssClass("index"),group(subsectionTitle(link(p.name,url)),paragraph(p.description),small(p.status).cssClass("status")),link("Подробнее ↗",url).cssClass("more").attr("aria-label","Подробнее: "+p.name)).cssClass("product");}).toArray(Element[]::new));
@@ -66,9 +66,9 @@ public final class Main {
     private static Page product(Product p, ReleaseCatalog releases) {
         String base="../../";var links=new ArrayList<Element>();
         if(!p.source.isEmpty()) {links.add(link("Исходный код на GitHub ↗",p.source));links.add(link("Релизы на GitHub ↗",p.source+"/releases"));}
-        else links.add(paragraph("Публичный репозиторий пока не подключён."));
-        if(p.slug.equals("linotype")) links.add(link("Документация Линотипа",pageUrl(base+"docs/linotype/")));
-        return page(p.name,"products","ИЗДЕЛИЕ "+p.number,base,link("← Каталог",pageUrl(base+"products/")),section(group(textGroup(small("АСТ."+p.number+".000 / ПАСПОРТ ПРОДУКТА")),heading(p.name),paragraph(p.description)),ProductDrawings.figure(p.slug,base)).cssClass("intro product-intro"),paragraph(p.details).cssClass("product-description"),termList(spec("Технологии / направление",p.technology),spec("Состояние",p.status),spec("Загрузки",p.source.isEmpty()?"Публикация не подключена":"Список версий на GitHub")).cssClass("spec"),group(links.toArray(Element[]::new)).cssClass("body-links"),p.source.isEmpty()?group():releaseSection(p,releases),section(subheading(p.slug.equals("linotype")?"Возможности и планы":"Направления развития"),list(p.directions.stream().map(s->listItem(s)).toArray(Element[]::new))).cssClass("doc-section"));
+        else if(!p.slug.equals("linotype")) links.add(paragraph("Публичный репозиторий пока не подключён."));
+        if(p.slug.equals("linotype")) { links.add(link("Документация Линотипа",pageUrl(base+"docs/linotype/"))); links.add(link("Исходный код движка на GitHub ↗",GH+"/Astronika/tree/main/linotype")); links.add(link("Ошибки и предложения ↗",GH+"/Astronika/issues")); } else if(!p.source.isEmpty()) links.add(link("Ошибки и предложения ↗",p.source+"/issues"));
+        return page(p.name,"products","ИЗДЕЛИЕ "+p.number,base,link("← Каталог",pageUrl(base+"products/")),section(group(textGroup(small("АСТ."+p.number+".000 / ПАСПОРТ ПРОДУКТА")),heading(p.name),paragraph(p.description)),ProductDrawings.figure(p.slug,base)).cssClass("intro product-intro"),paragraph(p.details).cssClass("product-description"),termList(spec("Технологии / направление",p.technology),spec("Состояние",p.status),spec("Загрузки",p.slug.equals("linotype")?"Исходный код доступен; отдельного выпуска пока нет":p.source.isEmpty()?"Публикация не подключена":"Список версий на GitHub")).cssClass("spec"),group(links.toArray(Element[]::new)).cssClass("body-links"),p.source.isEmpty()?group():releaseSection(p,releases),section(subheading(p.slug.equals("linotype")?"Возможности и планы":"Направления развития"),list(p.directions.stream().map(s->listItem(s)).toArray(Element[]::new))).cssClass("doc-section"));
     }
     private static Element releaseSection(Product p,ReleaseCatalog catalog) {
         var entry=catalog.find(p.slug,p.source);var release=entry.release();
@@ -98,18 +98,10 @@ public final class Main {
             subheading("PaCcBeTu3aKaT"),paragraph("Создатель и независимый разработчик Астроники."),
             paragraph("Основное направление — Java и технологии JVM, прикладные программы и инструменты разработки."),
             sectionTitle("Проекты","01"),rows(ACTIVE,"../"),
-            sectionTitle("Связь","02"),textGroup(link("GitHub ↗",GH).cssClass("doc-link")),textGroup(link("Написать создателю",pageUrl("../feedback/")).cssClass("doc-link")));
-    }
-    private static Element field(String name,String title,boolean multiline) {
-        return group(label(title,name),multiline?textArea(name,4000):textInput(name,150)).cssClass("form-field");
-    }
-    private static Page feedback() {
-        return page("Обратная связь","","ЛИСТ 06","../",small("РАЗДЕЛ 06 / ОБРАЩЕНИЯ"),heading("Обратная связь"),
-            paragraph("Сообщите об ошибке, предложите улучшение или напишите создателю Астроники."),
-            mailForm("feedback-form","georgekitaev.studio@gmail.com",
-                group(label("Продукт","product"),selectField("product","Астроника","Орбита","Иркут","Линотип","Атлас","Ракурс","Фотон","Резонанс","Квазар","Транзит","Другое")).cssClass("form-field"),group(label("Тип обращения","kind"),selectField("kind","Предложение","Ошибка","Вопрос","Сотрудничество")).cssClass("form-field"),field("subject","Тема обращения",false),field("message","Сообщение",true),submitButton("Подготовить письмо").cssClass("action")),
-            paragraph("Откроется почтовое приложение с заполненным письмом. Отправьте его самостоятельно. Сайт не хранит текст обращения на сервере."),
-            textGroup(mailLink("georgekitaev.studio@gmail.com","georgekitaev.studio@gmail.com").cssClass("doc-link")));
+            section(group(sectionTitle("Контакты","02"),
+                termList(spec("Discord","@kitrr1x"),group(term("GitHub"),definition("PaCcBeTu3aKaT"),link("Открыть профиль ↗",GH))).cssClass("spec"),
+                paragraph("Об ошибках и предложениях сообщайте в GitHub Issues соответствующего проекта."),
+                textGroup(link("Сайт и Линотип — обращения ↗",GH+"/Astronika/issues").cssClass("doc-link"))).id("contacts"));
     }
     private static Element choice(String key,String title,String... options) {
         var items=new ArrayList<Element>();
@@ -117,7 +109,7 @@ public final class Main {
         return group(subheading(title),group(items.toArray(Element[]::new)).cssClass("choices")).cssClass("doc-section");
     }
     private static Page settings() {
-        return page("Настройки","","ЛИСТ 07","../",small("РАЗДЕЛ 07 / ОФОРМЛЕНИЕ"),heading("Настройки"),
+        return page("Настройки","","ЛИСТ 06","../",small("РАЗДЕЛ 06 / ОФОРМЛЕНИЕ"),heading("Настройки"),
             paragraph("Настройки сохраняются в этом браузере."),
             choice("grid","Фоновая сетка","off","Без сетки","gridOff","normal","Мягкая","gridNormal","strong","Выраженная","gridStrong"),
             choice("scale","Размер текста","small","Меньше","scaleSmall","normal","Обычный","scaleNormal","large","Крупнее","scaleLarge"),
@@ -130,11 +122,10 @@ public final class Main {
         var site = new Website(BlueprintTheme.stylesheet(), Path.of(args[1]), "logo.svg", "paper", "initialize", "Астроника — каталог независимых программных продуктов");
         site.addPage("",home());
         site.addPage("products",page("Продукты","products","ЛИСТ 02","../",small("РАЗДЕЛ 02 / НОМЕНКЛАТУРА"),heading("Продукты"),sectionTitle("Основные проекты","01 / 02 / 09"),rows(ACTIVE,"../"),sectionTitle("Лаборатория","03 — 08"),rows(LAB,"../")));
-        site.addPage("docs",page("Документация","docs","ЛИСТ 03","../",small("РАЗДЕЛ 03 / ДОКУМЕНТАЦИЯ"),heading("Техническая библиотека"),paragraph("Руководства и исходные материалы. Документация пополняется по мере разработки."),sectionTitle("Доступные материалы","09"),textGroup(link("Линотип — начало работы",pageUrl("linotype/")).cssClass("doc-link")),sectionTitle("Репозитории","01 / 02"),rows(ACTIVE.subList(0,2),"../")));
-        site.addPage("docs/linotype",page("Линотип — начало работы","docs","ЛИСТ 03.09","../../",link("← Документация",pageUrl("../")),heading("Линотип: начало работы"),paragraph("Сайт создаётся Java-программой. Структура, стили и клиентские обработчики преобразуются в стандартные файлы браузера."),sectionTitle("Сборка","01"),paragraph("Для сборки исходников требуется JDK 27 и Gradle Wrapper. Посетителю сайта Java не нужна."),codeBlock(inlineCode("./gradlew test :website:generateSite\n")),paragraph("Результат: website/build/site/. Для тестирования тем и переходов рекомендуем локальный HTTP-сервер."),sectionTitle("Ограничения","02"),paragraph("Клиентский компилятор поддерживает ограниченное подмножество Java. Полный Java API, Studio и графические движки ещё не реализованы.")));
+        site.addPage("docs",page("Документация","docs","ЛИСТ 03","../",small("РАЗДЕЛ 03 / ДОКУМЕНТАЦИЯ"),heading("Техническая библиотека"),paragraph("Руководства и исходные материалы. Документация пополняется по мере разработки."),sectionTitle("Доступные материалы","09"),textGroup(link("Линотип — начало работы",pageUrl("linotype/")).cssClass("doc-link")),sectionTitle("Репозитории","01 / 02 / 09"),rows(ACTIVE,"../")));
+        site.addPage("docs/linotype",page("Линотип — начало работы","docs","ЛИСТ 03.09","../../",link("← Документация",pageUrl("../")),heading("Линотип: начало работы"),paragraph("Сайт создаётся Java-программой. Структура, стили и клиентские обработчики преобразуются в стандартные файлы браузера."),sectionTitle("Сборка","01"),paragraph("Для сборки исходников требуется JDK 27 и Gradle Wrapper. Посетителю сайта Java не нужна."),codeBlock(inlineCode("./gradlew test :website:generateSite\n")),paragraph("Результат: website/build/site/. Для тестирования тем и переходов рекомендуем локальный HTTP-сервер."),sectionTitle("Ограничения","02"),paragraph("Клиентский компилятор поддерживает ограниченное подмножество Java. Полный Java API, «Линотип: Студия» и графические движки ещё не реализованы.")));
         site.addPage("about",about());
         site.addPage("creator",creator());
-        site.addPage("feedback",feedback());
         site.addPage("settings",settings());
         for(var p:PRODUCTS)site.addPage("products/"+p.slug,product(p,releases));
         for(String name:List.of("logo.svg","diagram.svg","diagram-dark.svg","diagram-blue.svg","fonts/PTSans-Regular.ttf","fonts/PTSans-Bold.ttf","fonts/PTSans-Italic.ttf","fonts/PTSans-BoldItalic.ttf","fonts/OFL-PTSans.txt")) {
