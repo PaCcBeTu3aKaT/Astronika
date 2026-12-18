@@ -28,16 +28,14 @@ jobs:
         with:
           distribution: oracle
           java-version: '27'
-      - name: Test and generate
+      - name: Install Chromium for Java browser tests
         env:
           LINOTYPE_DIR: .linotype-engine
-        run: bash ./gradlew --no-daemon check :website:generateSite -PsyncReleases=true
-      - name: Install mobile browser test dependencies
-        run: |
-          python -m pip install playwright==1.51.0
-          python -m playwright install --with-deps chromium
-      - name: Verify mobile site in Chromium
-        run: python website/checks/mobile_check.py
+        run: bash ./gradlew --no-daemon -PbrowserChecks=true :browser-checks:installBrowsers
+      - name: Test, generate and verify desktop and mobile site in Chromium
+        env:
+          LINOTYPE_DIR: .linotype-engine
+        run: bash ./gradlew --no-daemon -PbrowserChecks=true check :browser-checks:run -PsyncReleases=true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

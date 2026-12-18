@@ -1,5 +1,6 @@
 rootProject.name = 'astronika'
 include 'website'
+if (providers.gradleProperty('browserChecks').orNull == 'true') include 'browser-checks'
 
 def engine = file(providers.gradleProperty('linotypeDir').orElse(providers.environmentVariable('LINOTYPE_DIR')).orElse('../Linotype').get())
 if (!new File(engine, 'settings.gradle').isFile()) {

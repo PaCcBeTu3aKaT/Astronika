@@ -1,0 +1,17 @@
+apply plugin: 'application'
+dependencies {
+    implementation 'com.microsoft.playwright:playwright:1.66.0'
+}
+application { mainClass = 'ru.astronika.website.checks.BrowserChecks' }
+tasks.register('installBrowsers', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.microsoft.playwright.CLI'
+    args 'install', '--with-deps', 'chromium'
+}
+tasks.named('run') {
+    dependsOn ':website:generateSite'
+    args project(':website').layout.buildDirectory.dir('site').get().asFile.absolutePath
+    if (providers.gradleProperty('previewDir').isPresent()) {
+        args rootProject.file(providers.gradleProperty('previewDir').get()).absolutePath
+    }
+}
